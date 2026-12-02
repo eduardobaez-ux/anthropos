@@ -1,0 +1,19 @@
+ANTHROPOS WEB 1.0.0
+====================
+anthropos.html   Un solo archivo. Doble clic en un computador (Windows, Mac, Linux) o ábrelo con
+                 Chrome en Android. Funciona sin internet. Los datos quedan en ese navegador.
+
+PARA IPAD (y Android, como app de pantalla de inicio):
+Safari en iPad no ejecuta páginas abiertas desde «Archivos», así que la página debe abrirse desde una
+dirección web una vez. Publica la carpeta completa (index.html, sw.js, manifest.webmanifest, icons/)
+en GitHub Pages, en el servidor del laboratorio o en cualquier hosting estático, y en el iPad:
+  1. Abre la dirección en Safari.
+  2. Compartir → «Agregar a pantalla de inicio».
+  3. Desde ese ícono, Anthropos abre a pantalla completa y funciona sin internet (iOS 12 o superior).
+
+Sin publicar: con el computador y el iPad en la misma red Wi-Fi, en la carpeta web/ ejecuta
+  python3 -m http.server 8000
+y en el iPad abre http://<IP-del-computador>:8000 (para el modo sin internet hace falta HTTPS,
+es decir, una publicación como GitHub Pages).
+
+RESPALDO: los datos viven en el navegador de cada equipo. Usa «Exportar base (.json)» a menudo.
