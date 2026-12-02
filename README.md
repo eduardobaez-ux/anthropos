@@ -10,5 +10,7 @@ ecuaciones de % de grasa, error técnico de medición y seguimiento longitudinal
 - `anthropos.html` es la versión de un solo archivo para usar sin conexión en un computador.
 - Los datos se guardan solo en el navegador de cada equipo; respalda con «Exportar base (.json)».
 
+Código fuente: https://github.com/eduardobaez-ux/anthropos-src
+
 © 2026 Eduardo Báez San Martín · Laboratorio de Fisiología del Ejercicio, Universidad de Playa Ancha · GPL-3.0.
 Fórmulas basadas en la Planilla de Fraccionamiento Kineantropométrico (PFK).
