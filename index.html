@@ -159,6 +159,16 @@ label.lab{display:inline-flex;align-items:center;gap:6px;font-size:14px}
 
 /* perfil por edad: notas y referencias en varias líneas */
 .pft td{white-space:normal;vertical-align:top} .pft td.num{white-space:nowrap}
+#caMsg:empty{display:none}
+#ngMsg:empty{display:none}
+.ngf{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0;min-width:0}
+.ngf legend{font-size:12px;color:var(--muted);padding:0 4px}
+.ngf label{display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;font-size:13px}
+.ngfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+#ngTable td.num,#ngTable th.num{text-align:right;font-variant-numeric:tabular-nums}
+.ngvars{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 10px;margin-top:6px}
+.ngvars label{display:flex;align-items:center;gap:5px;font-size:13px}
+#ngCmpT td.num,#ngCmpT th.num{text-align:right;font-variant-numeric:tabular-nums}
 </style></head><body>
 
 <div class="wrap">
@@ -183,13 +193,16 @@ label.lab{display:inline-flex;align-items:center;gap:6px;font-size:14px}
       <label>Fecha de nacimiento<input id="iNac" type="date"></label>
       <label>Fecha de evaluación<input id="iFecha" type="date"></label>
       <label>Edad (años)<input id="iEdad" type="number" step="0.1" min="2" max="100" placeholder="se calcula"></label>
-      <label>Deporte o actividad<input id="iAct" type="text"></label>
+      <label>Disciplina o actividad<input id="iAct" type="text" list="dl_act" placeholder="vacío = población general" autocomplete="off"></label>
       <label>Población de referencia<select id="iPop"><option value="deportista">Deportista</option><option value="general">Población general</option><option value="infantil">Niño o adolescente</option></select></label>
       <label>Etnia (solo ecuación de Lee)<select id="iEtnia"><option value="">No especificada / blanca / hispana</option><option value="asiatica">Asiática</option><option value="afro">Afrodescendiente</option></select></label>
       <label>Antropometrista<input id="iEval" type="text"></label>
       <label>Nivel ISAK<select id="iNivel"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
       <label>Equipo<input id="iEquipo" type="text" placeholder="balanza, calibres, plicómetro, cinta"></label>
     </div>
+    <div class="note" style="margin-top:10px">Clasificación del sujeto (texto libre; sirve para armar grupos de referencia). Al escribir aparecen los valores ya usados; se ordenan en «Base de evaluaciones».</div>
+    <div class="form" id="clasForm"></div>
+    <datalist id="dl_act"></datalist><div id="clasLists" hidden></div>
     <details id="pfPadres"><summary class="note">Niños y jóvenes: tallas de los padres biológicos (para la talla adulta predicha de Khamis–Roche)</summary>
       <div class="form" style="margin-top:8px">
         <label>Talla de la madre (cm)<input id="iTMadre" type="number" step="0.1" min="120" max="210"></label>
@@ -387,7 +400,17 @@ label.lab{display:inline-flex;align-items:center;gap:6px;font-size:14px}
       <span class="note" id="dbCount"></span>
     </div>
     <div class="msg" id="dbMsg">Guarda la evaluación actual o importa tus PFK. Marca 2 a 6 evaluaciones (o «Comparar todas» en un evaluado) para compararlas.</div>
-    <div class="tablewrap"><table id="dbTable"><thead><tr><th>Comparar</th><th class="num">Fecha</th><th>Actividad</th><th class="num">Masa kg</th><th class="num">Σ6 mm</th><th class="num">Adiposa %</th><th class="num">Muscular kg</th><th class="num">Somatotipo</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="tablewrap"><table id="dbTable"><thead><tr><th>Comparar</th><th class="num">Fecha</th><th>Clasificación</th><th class="num">Masa kg</th><th class="num">Σ6 mm</th><th class="num">Adiposa %</th><th class="num">Muscular kg</th><th class="num">Somatotipo</th><th></th></tr></thead><tbody></tbody></table></div>
+    <details id="clasAdmin" class="stack" style="margin:10px 0"><summary><b>Clasificación de los sujetos</b> <span class="note">— fusionar escrituras distintas, renombrar valores y campos, agregar campos propios</span></summary>
+      <p class="note">Los cambios se aplican a todas las evaluaciones guardadas en este navegador.</p>
+      <div class="row"><label class="note">Campo <select id="caCampo"></select></label><span class="note" id="caSin"></span></div>
+      <div class="tablewrap"><table id="caTable"><thead><tr><th></th><th>Valor</th><th class="num">Sujetos</th><th class="num">Evaluaciones</th><th>Escrituras</th></tr></thead><tbody></tbody></table></div>
+      <div class="row"><label class="note">Nuevo valor para los marcados <input id="caHacia" type="text" list="caDl" autocomplete="off" placeholder="existente o nuevo"></label><datalist id="caDl"></datalist>
+        <button class="btn primary sm" id="caApply">Renombrar o fusionar</button><button class="btn sm" id="caBorrar">Dejar vacíos</button></div>
+      <div class="row" style="margin-top:8px"><label class="note">Campo nuevo <input id="caNuevo" type="text" placeholder="p. ej., Categoría de peso"></label><button class="btn sm" id="caAdd">Agregar campo</button>
+        <label class="note">Renombrar el campo elegido <input id="caRen" type="text"></label><button class="btn sm" id="caRenBtn">Renombrar</button><button class="btn sm" id="caDel">Quitar campo</button></div>
+      <div class="msg" id="caMsg"></div>
+    </details>
     <div class="row"><span class="note" id="cmpCount"></span><button class="btn sm" id="cmpClear">Quitar selección</button></div>
     <p class="note" id="cmpHint">Selecciona al menos 2 evaluaciones para ver la comparación.</p>
     <div id="cmpBox" hidden class="stack">
@@ -431,8 +454,41 @@ label.lab{display:inline-flex;align-items:center;gap:6px;font-size:14px}
     </div>
   </section>
 
+  <section class="card" id="secNorm">
+    <h2><span class="n">9</span>Grupos de referencia (normas)</h2>
+    <p class="note">Un grupo reúne a los sujetos de la base que cumplen un filtro (sexo, edad y clasificación) y calcula, por variable, n, media, DE, mínimo, máximo y percentiles P5–P95. Cada sujeto aporta un solo dato y el grupo se recalcula a medida que guardas evaluaciones. También puedes cargar normas publicadas (media ± DE, percentiles) o grupos exportados desde otro equipo.</p>
+    <div class="row"><label class="note">Grupo <select id="ngSel"></select></label><button class="btn sm" id="ngNew">Nuevo grupo con mi base</button><button class="btn sm" id="ngDel">Eliminar grupo</button></div>
+    <div id="ngEdit" class="stack"></div>
+    <p id="ngInfo"></p>
+    <details id="ngSubs" hidden><summary class="note">Sujetos incluidos</summary><div class="tablewrap"><table id="ngSubsT"><thead><tr><th>Evaluado</th><th class="num">Fecha</th><th>Sexo</th><th class="num">Edad</th><th>Clasificación</th></tr></thead><tbody></tbody></table></div></details>
+    <div class="tablewrap"><table class="res" id="ngTable"></table></div>
+    <p class="note" id="ngFoot" hidden>DE muestral (n − 1). Percentiles por interpolación lineal (tipo 7, como PERCENTIL.INC de Excel), solo con n ≥ 10. Asimetría |G1| &gt; 1: distribución sesgada (frecuente en pliegues); en esas variables conviene preferir percentiles a puntajes z.</p>
+    <div class="row"><button class="btn sm" id="ngCsv">Estadísticos (CSV)</button></div>
+    <div id="ngCmpBox" class="stack" hidden style="margin-top:14px">
+      <h3>Evaluación actual frente a este grupo</h3>
+      <p class="note" id="ngCmpInfo"></p>
+      <details><summary class="note">Variables de la comparación (se guardan en el grupo y servirán para el deportograma)</summary><div id="ngVars" class="ngvars"></div></details>
+      <div class="tablewrap"><table class="res" id="ngCmpT"></table></div>
+      <p class="note" id="ngCmpFoot"></p>
+      <h3>Deportograma</h3>
+      <div class="row"><label class="note">Escala <select id="ngEsc"><option value="z">Puntaje z (−3 a +3)</option><option value="pct">Percentil (0–100)</option></select></label>
+        <label class="note" id="ngPrevL" hidden><input type="checkbox" id="ngPrev" checked> Mostrar la evaluación anterior</label></div>
+      <details><summary class="note">Invertir ejes (opcional: hacia afuera = menor valor, p. ej., pliegues o masa adiposa)</summary><div id="ngInv" class="ngvars"></div></details>
+      <div class="ech" id="ngRadar" style="height:520px"></div>
+      <p class="note" id="ngRadarFoot"></p>
+      <label class="note"><input type="checkbox" id="ngRep" checked> Incluir esta comparación en el reporte</label>
+    </div>
+    <h3 style="margin-top:14px">Normas de la literatura y traslado entre equipos</h3>
+    <p class="note">Planilla: transcribe media ± DE (y percentiles si el estudio los informa) con la cita completa. Exportar normas lleva solo estadísticos agregados, sin datos individuales ni mínimos ni máximos; los grupos propios con menos de 10 sujetos no se exportan.</p>
+    <div class="row"><button class="btn" id="ngTpl">Planilla de normas (.xlsx)</button>
+      <label class="btn"><input type="file" id="ngLit" accept=".xlsx" style="position:absolute;width:1px;height:1px;opacity:0">Cargar planilla completada</label>
+      <button class="btn" id="ngExp">Exportar normas (.json)</button>
+      <label class="btn"><input type="file" id="ngImp" accept=".json" style="position:absolute;width:1px;height:1px;opacity:0">Importar normas (.json)</label></div>
+    <div class="msg" id="ngMsg"></div>
+  </section>
+
   <section class="card">
-    <h2><span class="n">9</span>Reporte</h2>
+    <h2><span class="n">10</span>Reporte</h2>
     <p class="note">Informe A4: composición corporal en 5 componentes e índices, ecuaciones con sus alertas, somatotipo con somatocarta, perfil Phantom, medidas con su ETM y comentarios con métodos y referencias. Las páginas siguen el «Informe tipo» del protocolo (paso 2).</p>
     <div class="opts" style="align-items:flex-start;flex-direction:column;gap:6px">
       <label style="width:100%;flex-direction:column;align-items:stretch;gap:4px">Comentarios del evaluador<textarea id="rNotes" placeholder="Observaciones, recomendaciones, próximos pasos… Los saltos de línea se respetan."></textarea></label>
@@ -1861,7 +1917,171 @@ label.lab{display:inline-flex;align-items:center;gap:6px;font-size:14px}
     });
     return out;
   }
-  return { REF, NoCalc, bmiForAge, omsZ, omsPct, khamisRoche, krCoef, PERFILES, perfilPorEdad, evaluarPerfil, SITES, siteChanges, METRICS, outcomes, propagate, temTable, tracking, typicalError, analyzeStudy, chi2q, MIN_N, GOOD_N, validate, Z95, GROUPS, VAR, TOL, finalValue, replicate, temGroup, ageOf, bsa, kerr, somatotype, somaFrom, classify, sdd, sad, phantom, twoComp, EQS, leeSMM, fourComp, indices, siri, brozek, isF, KERR_NEEDS, SOMA_NEEDS };
+  const clasNorm = (t) => {
+    let s = String(t == null ? "" : t).replace(/[\u2212\u2013\u2010\u2011]/g, "-").normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase();
+    s = s.replace(/(^|\s)-(?=\d)/g, "$1§").replace(/[^a-z0-9+\u00a7]+/g, " ").replace(/\u00a7/g, "-");
+    return s.replace(/\s+/g, " ").trim();
+  };
+  const clasClean = (t) => String(t == null ? "" : t).replace(/\s+/g, " ").trim();
+  function clasValores(items) {
+    const g = {};
+    items.forEach((it) => {
+      const v = clasClean(it.valor);
+      if (!v) return;
+      const k = clasNorm(v);
+      const d = g[k] || (g[k] = { clave: k, formas: {}, evaluaciones: 0, suj: /* @__PURE__ */ new Set() });
+      d.formas[v] = (d.formas[v] || 0) + 1;
+      d.evaluaciones++;
+      d.suj.add(clasNorm(it.sujeto) || it.id);
+    });
+    return Object.values(g).map((d) => {
+      const f = Object.entries(d.formas).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+      return { clave: d.clave, etiqueta: f[0][0], variantes: f.map((x) => x[0]), evaluaciones: d.evaluaciones, sujetos: d.suj.size };
+    }).sort((a, b) => b.sujetos - a.sujetos || (a.etiqueta.toLowerCase() < b.etiqueta.toLowerCase() ? -1 : a.etiqueta.toLowerCase() > b.etiqueta.toLowerCase() ? 1 : 0));
+  }
+  const NORM_PCTS = [5, 10, 25, 50, 75, 90, 95], NORM_MIN_PCT = 10, NORM_MIN_OK = 20;
+  function normQuantile(xs, p) {
+    const n = xs.length, h = (n - 1) * p / 100, lo = Math.floor(h);
+    return lo + 1 >= n ? xs[lo] : xs[lo] + (h - lo) * (xs[lo + 1] - xs[lo]);
+  }
+  function normStats(values) {
+    const xs = values.filter((x) => x != null && isFinite(x)).map(Number).sort((a, b) => a - b), n = xs.length;
+    if (!n) return null;
+    const m = xs.reduce((a, b) => a + b, 0) / n;
+    const de = n > 1 ? Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / (n - 1)) : null;
+    let asim = null;
+    if (n > 2 && de) {
+      const m2 = xs.reduce((a, x) => a + (x - m) ** 2, 0) / n, m3 = xs.reduce((a, x) => a + (x - m) ** 3, 0) / n;
+      asim = m2 > 0 ? m3 / m2 ** 1.5 * Math.sqrt(n * (n - 1)) / (n - 2) : null;
+    }
+    const p = {};
+    if (n >= NORM_MIN_PCT) NORM_PCTS.forEach((q) => {
+      p[String(q)] = normQuantile(xs, q);
+    });
+    return { n, media: m, de, min: xs[0], max: xs[n - 1], asim, p };
+  }
+  function normPasa(it, f) {
+    if (f.sexo && it.sexo !== f.sexo) return false;
+    const lo = f.edad_min, hi = f.edad_max;
+    if (lo != null || hi != null) {
+      if (it.edad == null) return false;
+      const e = Math.floor(it.edad + 1e-9);
+      if (lo != null && e < lo || hi != null && e > hi) return false;
+    }
+    for (const [campo, vals] of Object.entries(f.campos || {})) {
+      if (!vals || !vals.length) continue;
+      const acc = new Set(vals.map(clasNorm));
+      if (!acc.has(clasNorm((it.campos || {})[campo] || ""))) return false;
+    }
+    return true;
+  }
+  function normSelect(items, f) {
+    const best = {}, ultima = (f.sujeto || "ultima") === "ultima";
+    const cmp = (a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0;
+    items.forEach((it) => {
+      if (!normPasa(it, f)) return;
+      const k = clasNorm(it.sujeto) || it.id, key = [it.fecha || "", it.id], cur = best[k];
+      if (!cur || (ultima ? cmp(key, cur[0]) > 0 : cmp(key, cur[0]) < 0)) best[k] = [key, it];
+    });
+    return Object.values(best).sort((a, b) => cmp(a[0], b[0])).map((x) => x[1]);
+  }
+  const normEstado = (n) => n < NORM_MIN_PCT ? "insuficiente" : n < NORM_MIN_OK ? "preliminar" : "ok";
+  const NORM_MIN_EMP = 30;
+  const NORM_BANDS = [
+    [5, "muy_bajo", "▼▼", "muy por debajo del grupo (< P5)"],
+    [25, "bajo", "▼", "por debajo del rango central (P5–P25)"],
+    [75, "central", "●", "en el rango central (P25–P75)"],
+    [95, "alto", "▲", "por encima del rango central (P75–P95)"],
+    [101, "muy_alto", "▲▲", "muy por encima del grupo (> P95)"]
+  ];
+  const NORM_METODO = { empirico: "empírico (posición en la muestra, n ≥ 30)", tabla: "interpolado en los percentiles del grupo", normal: "estimado con la curva normal a partir de z" };
+  const normBand = (pct) => (NORM_BANDS.find((b) => pct < b[0]) || NORM_BANDS[NORM_BANDS.length - 1]).slice(1);
+  function normPctFromTable(x, p) {
+    const pts = Object.entries(p || {}).filter(([, v]) => v != null).map(([k, v]) => [Number(k), v]).sort((a, b) => a[0] - b[0]);
+    if (pts.length < 2) return null;
+    if (x < pts[0][1]) return ["<", pts[0][0]];
+    if (x > pts[pts.length - 1][1]) return [">", pts[pts.length - 1][0]];
+    const eq = pts.filter((q) => q[1] === x).map((q) => q[0]);
+    if (eq.length) return eq.reduce((a, b) => a + b, 0) / eq.length;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [q0, v0] = pts[i], [q1, v1] = pts[i + 1];
+      if (v0 < x && x < v1) return q0 + (x - v0) / (v1 - v0) * (q1 - q0);
+    }
+    return null;
+  }
+  const normPhi = (z) => 50 * (1 + erf(z / Math.SQRT2));
+  function normCompareValue(x, s, raw) {
+    const out = { valor: x, media: s.media, de: s.de, n: s.n, z: null, pct: null, pct_txt: "", metodo: null, banda: null, flecha: "", lectura: "", alertas: [] };
+    if (x == null) return out;
+    if (s.de) out.z = (x - s.media) / s.de;
+    raw = (raw || []).filter((v) => v != null);
+    let pct = null, fuera = null;
+    if (raw.length >= NORM_MIN_EMP) {
+      const below = raw.filter((v) => v < x).length, eq = raw.filter((v) => v === x).length;
+      pct = 100 * (below + 0.5 * eq) / raw.length;
+      out.metodo = "empirico";
+    } else {
+      const t = normPctFromTable(x, s.p);
+      if (Array.isArray(t)) {
+        fuera = t;
+        out.metodo = "tabla";
+      } else if (t != null) {
+        pct = t;
+        out.metodo = "tabla";
+      } else if (out.z != null) {
+        pct = normPhi(out.z);
+        out.metodo = "normal";
+        if (s.asim != null && Math.abs(s.asim) > 1) out.alertas.push("distribución asimétrica en el grupo: el percentil estimado con la curva normal puede no ser exacto");
+      }
+    }
+    if (fuera) {
+      const [sign, q] = fuera;
+      out.pct_txt = sign === "<" ? "< P".concat(q) : "> P".concat(q);
+      const code = sign === "<" && q <= 5 ? "muy_bajo" : sign === "<" ? "bajo" : q >= 95 ? "muy_alto" : "alto";
+      const b = NORM_BANDS.find((b2) => b2[1] === code);
+      out.banda = b[1];
+      out.flecha = b[2];
+      out.lectura = b[3];
+    } else if (pct != null) {
+      pct = Math.min(Math.max(pct, 0), 100);
+      out.pct = pct;
+      out.pct_txt = pct >= 1 && pct <= 99 ? "P".concat(Math.round(pct)) : pct < 1 ? "< P1" : "> P99";
+      [out.banda, out.flecha, out.lectura] = normBand(pct);
+    }
+    if (s.n && s.n < NORM_MIN_OK) out.alertas.push("grupo pequeño (n = ".concat(s.n, "): referencia preliminar"));
+    return out;
+  }
+  const NORM_RADAR_Z = 3;
+  const radNum = (v, d) => v.toFixed(d).replace(".", ",").replace("-", "−");
+  function radarPoints(rows, escala, invertir) {
+    const inv = new Set(invertir || []), pts = [], omit = [];
+    rows.forEach((r) => {
+      const k = r.key, d = r.dec == null ? 1 : r.dec, val = radNum(r.valor, d) + (r.unidad ? " " + r.unidad : "");
+      if (escala === "z") {
+        if (r.z == null) {
+          omit.push(r.nombre);
+          return;
+        }
+        const z = inv.has(k) ? -r.z : r.z, rr = Math.max(-NORM_RADAR_Z, Math.min(NORM_RADAR_Z, z));
+        pts.push({ key: k, nombre: r.nombre, r: rr, recortado: rr !== z, invertido: inv.has(k), texto: "".concat(val, " · z ").concat(r.z > 0 ? "+" : "").concat(radNum(r.z, 2)) });
+      } else {
+        let p = r.pct, fuera = false;
+        if (p == null) {
+          const t = r.pct_txt || "";
+          if (t.startsWith("< P") || t.startsWith("> P")) {
+            p = parseFloat(t.slice(3));
+            fuera = true;
+          } else {
+            omit.push(r.nombre);
+            return;
+          }
+        }
+        pts.push({ key: k, nombre: r.nombre, r: inv.has(k) ? 100 - p : p, recortado: fuera, invertido: inv.has(k), texto: "".concat(val, " · ").concat(r.pct_txt || "") });
+      }
+    });
+    return [pts, omit];
+  }
+  return { radarPoints, NORM_BANDS, NORM_METODO, normBand, normPctFromTable, normCompareValue, NORM_PCTS, NORM_MIN_PCT, NORM_MIN_OK, normQuantile, normStats, normSelect, normEstado, clasNorm, clasClean, clasValores, REF, NoCalc, bmiForAge, omsZ, omsPct, khamisRoche, krCoef, PERFILES, perfilPorEdad, evaluarPerfil, SITES, siteChanges, METRICS, outcomes, propagate, temTable, tracking, typicalError, analyzeStudy, chi2q, MIN_N, GOOD_N, validate, Z95, GROUPS, VAR, TOL, finalValue, replicate, temGroup, ageOf, bsa, kerr, somatotype, somaFrom, classify, sdd, sad, phantom, twoComp, EQS, leeSMM, fourComp, indices, siri, brozek, isF, KERR_NEEDS, SOMA_NEEDS };
 })();
 if (typeof module !== "undefined") module.exports = ANTRO;
 </script><script>var PROTO = (function() {
@@ -2258,11 +2478,12 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
   INFO.forEach((id) => $(id).addEventListener(id === "iNac" || id === "iFecha" ? "change" : "input", schedule));
   ["iSexo", "iPop", "iEtnia", "iNivel", "iTMadre", "iTMadreO", "iTPadre", "iTPadreO"].forEach((id) => $(id).addEventListener("change", schedule));
   $("iSexo").addEventListener("change", () => renderProt());
-  const getInfo = () => Object.fromEntries(INFO.map((id) => [id, $(id).value]));
+  const getInfo = () => Object.assign(Object.fromEntries(INFO.map((id) => [id, $(id).value])), { clas: clasInputs() });
   function setInfo(o) {
     INFO.forEach((id) => {
       if (o[id] != null) $(id).value = o[id];
     });
+    renderClasForm(Object.assign({}, o.clas || {}));
   }
   const normL = (t) => String(t == null ? "" : t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const PFK_SEC = {
@@ -2410,7 +2631,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
     return { M: Mx, info, warn };
   }
   function fromPython(o) {
-    return { info: { iNombre: o.name || "", iSexo: o.sex || "", iNac: o.birth || "", iFecha: o.date || "", iEdad: o.age_cell != null ? String(o.age_cell) : "", iAct: o.activity || "", iEval: o.evaluator || "", iNivel: o.isak_level || "", iEquipo: (o.equipment || []).join(", "), iProt: o.protocol || "", iTMadre: o.talla_madre != null ? String(o.talla_madre) : "", iTMadreO: o.origen_madre || "", iTPadre: o.talla_padre != null ? String(o.talla_padre) : "", iTPadreO: o.origen_padre || "" }, M: o.M || {}, COMPS: [], notes: o.notes || "", warn: o.warnings || [] };
+    return { info: { iNombre: o.name || "", iSexo: o.sex || "", iNac: o.birth || "", iFecha: o.date || "", iEdad: o.age_cell != null ? String(o.age_cell) : "", iAct: o.activity || "", iEval: o.evaluator || "", iNivel: o.isak_level || "", iEquipo: (o.equipment || []).join(", "), iProt: o.protocol || "", iTMadre: o.talla_madre != null ? String(o.talla_madre) : "", iTMadreO: o.origen_madre || "", iTPadre: o.talla_padre != null ? String(o.talla_padre) : "", iTPadreO: o.origen_padre || "", clas: o.clasificacion || {} }, M: o.M || {}, COMPS: [], notes: o.notes || "", warn: o.warnings || [] };
   }
   const fdate = (s) => s ? s.split("-").reverse().join("-") : "—";
   function stateJSON() {
@@ -2834,6 +3055,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
     renderQC();
     render();
     renderPerfil();
+    renderNgCmp();
   }
   function perfilDe(V, sexo, edad) {
     const ex = A.ageOf(dateOf($("iNac").value), dateOf($("iFecha").value));
@@ -4063,7 +4285,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
     const kRows = K.ok ? K.comp.map((x, i) => '<tr><td><i style="background:'.concat(C2[KC[i]], '"></i>').concat(x.name, '</td><td class="n">').concat(fmt(x.kg, 2), '</td><td class="n">').concat(fmt(x.pctPeso, 1), '</td><td class="n">').concat(fmt(x.idx, 2), '</td><td class="n">').concat(x.z != null ? fmt(x.z, 2) : "–", "</td>").concat(PK ? '<td class="n">'.concat(sg(x.kg - PK.comp[i].kg, 2), "</td>") : "", "</tr>") + (x.sub ? x.sub.map((s) => '<tr class="s"><td style="padding-left:22px">· '.concat(s[0], '</td><td class="n">').concat(fmt(K.ajustado ? s[1] - K.dif * (s[1] / K.est) : s[1], 2), '</td><td></td><td></td><td class="n">').concat(fmt(s[2], 2), "</td>").concat(PK ? "<td></td>" : "", "</tr>")).join("") : "")).join("") + '<tr class="t"><td>Peso estructurado</td><td class="n">'.concat(fmt(K.ajustado ? V.peso : K.est, 2), '</td><td colspan="').concat(PK ? 4 : 3, '"></td></tr><tr><td>Peso bruto</td><td class="n">').concat(fmt(V.peso, 2), '</td><td colspan="').concat(PK ? 4 : 3, '"></td></tr><tr><td>Diferencia</td><td class="n">').concat(sg(K.dif, 2), ' kg</td><td class="n">').concat(sg(K.difPct, 2), ' %</td><td colspan="').concat(PK ? 3 : 2, '" class="').concat(K.valid ? "ok" : "warn", '">').concat(K.valid ? "válido (≤ ±5 %)" : "fuera de ±5 %", "</td></tr>") : "";
     const idxSel = ["imc", "s6", "s8", "icc", "ict", "imo", "iam", "imm", "iad", "cor"];
     const I = R.I.filter((x) => idxSel.includes(x.k));
-    const p1 = '<section class="rp">'.concat(head, '<h1>Informe cineantropométrico</h1>\n    <div class="info"><div><span>Evaluado</span><b>').concat(esc(name), "</b></div><div><span>Fecha</span><b>").concat(esc(fecha), "</b></div><div><span>Sexo · edad</span><b>").concat(sexo).concat(edad != null ? " · " + fmt(edad, 1) + " años" : "", "</b></div><div><span>Actividad</span><b>").concat(esc(info.iAct || "—"), "</b></div>\n      <div><span>Masa corporal</span><b>").concat(fmt(V.peso, 1), " kg</b></div><div><span>Estatura</span><b>").concat(fmt(V.talla, 1), " cm</b></div><div><span>Talla sentado</span><b>").concat(fmt(V.sentado, 1), " cm</b></div><div><span>Antropometrista</span><b>").concat(esc(info.iEval || "—")).concat(info.iNivel ? " · ISAK " + esc(info.iNivel) : "", "</b></div></div>\n    ").concat(K.ok ? '<div class="kpis">'.concat(kp("Masa adiposa", fmt(K.by.adip.kg, 1) + " kg", fmt(K.by.adip.pctPeso, 1) + " % del peso", C2.adip)).concat(kp("Masa muscular", fmt(K.by.musc.kg, 1) + " kg", fmt(K.by.musc.pctPeso, 1) + " % del peso", C2.musc)).concat(kp("Σ 6 pliegues", fmt((_a = R.I.find((x) => x.k === "s6")) == null ? void 0 : _a.v, 1) + " mm", "tríceps a pantorrilla", C2.osea)).concat(kp("Somatotipo", SO.ok ? fmt(SO.endo, 1) + "–" + fmt(SO.meso, 1) + "–" + fmt(SO.ecto, 1) : "–", SO.ok ? SO.cls : "", C2.accent), "</div>") : "", "\n    ").concat(K.ok ? "<h2>Fraccionamiento en 5 componentes (Kerr, 1988)</h2>" : "", "\n    ").concat(K.ok && S.kerr ? '<img src="'.concat(S.kerr, '" alt="Fraccionamiento en 5 componentes">') : "", "\n    ").concat(K.ok ? '<table><thead><tr><th>Componente</th><th class="n">kg</th><th class="n">% peso</th><th class="n">kg·m⁻²</th><th class="n">z Phantom</th>'.concat(PK ? '<th class="n">Δ kg vs anterior</th>' : "", "</tr></thead><tbody>").concat(kRows, "</tbody></table>") : '<p class="note">'.concat(K.missing ? missTxt(K.missing) : "", "</p>"), "\n    ").concat(K.ok ? '<p class="note">'.concat(K.ok && K.ajustado ? "Masas ajustadas proporcionalmente al peso bruto. " : "", "Modelo anatómico validado con disección de cadáveres; la compresibilidad del tejido adiposo es su principal fuente de error (tiende a subestimar la masa adiposa en mujeres y a sobrestimarla en hombres deportistas). La masa adiposa incluye lípidos, agua y tejido conectivo: no equivale al % de grasa de los modelos de 2 componentes.").concat(PK ? " Δ: diferencia con " + esc(R.PV.label) + "." : "", "</p>") : "", "\n    ").concat(I.length ? "<h2>Índices</h2><table><tbody>".concat(I.reduce((a, x, i) => {
+    const p1 = '<section class="rp">'.concat(head, '<h1>Informe cineantropométrico</h1>\n    <div class="info"><div><span>Evaluado</span><b>').concat(esc(name), "</b></div><div><span>Fecha</span><b>").concat(esc(fecha), "</b></div><div><span>Sexo · edad</span><b>").concat(sexo).concat(edad != null ? " · " + fmt(edad, 1) + " años" : "", "</b></div><div><span>Clasificación</span><b>").concat(esc(clasResumen(info) || "—"), "</b></div>\n      <div><span>Masa corporal</span><b>").concat(fmt(V.peso, 1), " kg</b></div><div><span>Estatura</span><b>").concat(fmt(V.talla, 1), " cm</b></div><div><span>Talla sentado</span><b>").concat(fmt(V.sentado, 1), " cm</b></div><div><span>Antropometrista</span><b>").concat(esc(info.iEval || "—")).concat(info.iNivel ? " · ISAK " + esc(info.iNivel) : "", "</b></div></div>\n    ").concat(K.ok ? '<div class="kpis">'.concat(kp("Masa adiposa", fmt(K.by.adip.kg, 1) + " kg", fmt(K.by.adip.pctPeso, 1) + " % del peso", C2.adip)).concat(kp("Masa muscular", fmt(K.by.musc.kg, 1) + " kg", fmt(K.by.musc.pctPeso, 1) + " % del peso", C2.musc)).concat(kp("Σ 6 pliegues", fmt((_a = R.I.find((x) => x.k === "s6")) == null ? void 0 : _a.v, 1) + " mm", "tríceps a pantorrilla", C2.osea)).concat(kp("Somatotipo", SO.ok ? fmt(SO.endo, 1) + "–" + fmt(SO.meso, 1) + "–" + fmt(SO.ecto, 1) : "–", SO.ok ? SO.cls : "", C2.accent), "</div>") : "", "\n    ").concat(K.ok ? "<h2>Fraccionamiento en 5 componentes (Kerr, 1988)</h2>" : "", "\n    ").concat(K.ok && S.kerr ? '<img src="'.concat(S.kerr, '" alt="Fraccionamiento en 5 componentes">') : "", "\n    ").concat(K.ok ? '<table><thead><tr><th>Componente</th><th class="n">kg</th><th class="n">% peso</th><th class="n">kg·m⁻²</th><th class="n">z Phantom</th>'.concat(PK ? '<th class="n">Δ kg vs anterior</th>' : "", "</tr></thead><tbody>").concat(kRows, "</tbody></table>") : '<p class="note">'.concat(K.missing ? missTxt(K.missing) : "", "</p>"), "\n    ").concat(K.ok ? '<p class="note">'.concat(K.ok && K.ajustado ? "Masas ajustadas proporcionalmente al peso bruto. " : "", "Modelo anatómico validado con disección de cadáveres; la compresibilidad del tejido adiposo es su principal fuente de error (tiende a subestimar la masa adiposa en mujeres y a sobrestimarla en hombres deportistas). La masa adiposa incluye lípidos, agua y tejido conectivo: no equivale al % de grasa de los modelos de 2 componentes.").concat(PK ? " Δ: diferencia con " + esc(R.PV.label) + "." : "", "</p>") : "", "\n    ").concat(I.length ? "<h2>Índices</h2><table><tbody>".concat(I.reduce((a, x, i) => {
       if (i % 2 === 0) a.push([]);
       a[a.length - 1].push(x);
       return a;
@@ -4099,8 +4321,10 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
     const PF = SEC.indexOf("perfil") >= 0 ? R.PF : null, mo = PF && PF.rows.find((r) => (r.id === "mo_moore" || r.id === "mo_mirwald") && r.valor != null);
     const gz = PF && PF.rows.find((r) => r.id === "imc_oms" && r.valor != null), gimg = gz ? withLight(() => echSnap((d) => growthE(d, [{ edad: PF.edad, imc: PF.bmi, label: fdate($("iFecha").value) }], PF.sexo), 700, 300)) : "";
     const pPF = PF ? '<section class="rp">'.concat(head, "<h2>Perfil por edad: ").concat(esc(PF.p.nombre), '</h2><p class="note">').concat(esc(PF.p.descripcion), "</p>").concat(gimg ? '<h3>IMC para la edad · OMS 2007 (5–19 años)</h3><img src="'.concat(gimg, '" alt="IMC para la edad" style="width:100%">') : "").concat(mo ? "<h3>Maduración somática · ".concat(esc(mo.nombre), "</h3>") + matBar(mo.valor) : "", '<table class="pft">').concat(pfTableHTML(PF.rows, "n"), '</table><p class="note">Los puntos de corte orientan el tamizaje; no reemplazan la evaluación clínica. Si la edad está fuera del rango de validación de una ecuación, el valor se informa con una alerta.</p>').concat(foot(), "</section>") : "";
+    const pNG = ngReportPage(head, foot());
     const pages = [p1];
     if (pPF) pages.push(pPF);
+    if (pNG) pages.push(pNG);
     if (SEC.indexOf("ecuaciones") >= 0 || SEC.indexOf("otros") >= 0) pages.push(p2);
     if (SEC.indexOf("soma") >= 0 && SO.ok) pages.push(p3);
     if (SEC.indexOf("phantom") >= 0 && R.P.ok) pages.push(p4);
@@ -4266,7 +4490,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
       const k = normName(r.info && r.info.iNombre) || "(sin nombre)";
       (groups[k] = groups[k] || []).push(r);
     });
-    const keys = Object.keys(groups).filter((k) => !q || k.includes(q)).sort();
+    const keys = Object.keys(groups).filter((k) => !q || k.includes(q)).sort(), CAMP = clasCampos(list);
     $("dbCount").textContent = "".concat(list.length, " evaluaciones · ").concat(Object.keys(groups).length, " evaluados").concat(store.ok ? "" : " · sin almacenamiento permanente");
     let h = "";
     keys.forEach((k) => {
@@ -4275,12 +4499,15 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
       h += '<tr class="grp"><td colspan="9"><span style="text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)">'.concat(esc(nm), "</span> · ").concat(rs.length, " ").concat(rs.length > 1 ? "evaluaciones" : "evaluación", " ").concat(rs.length > 1 ? '<button class="btn sm" data-all="'.concat(esc(k), '" style="margin-left:8px">Comparar todas</button>') : "", "</td></tr>");
       rs.forEach((r) => {
         const e = evalRecord(r), s6 = e.I.find((x) => x.k === "s6");
-        h += "<tr".concat(r.id === CURID ? ' style="font-weight:600"' : "", '><td><input type="checkbox" data-sel="').concat(r.id, '" ').concat(SEL.has(r.id) ? "checked" : "", ' aria-label="Seleccionar para comparar"></td><td class="num">').concat(fdate(recDate(r)), "</td><td>").concat(esc(r.info.iAct || ""), '</td><td class="num">').concat(fmt(e.V.peso, 1), '</td><td class="num">').concat(s6 ? fmt(s6.v, 1) : "–", '</td><td class="num">').concat(e.K.ok ? fmt(e.K.by.adip.pctPeso, 1) : "–", '</td><td class="num">').concat(e.K.ok ? fmt(e.K.by.musc.kg, 1) : "–", '</td><td class="num">').concat(e.S.ok ? fmt(e.S.endo, 1) + "–" + fmt(e.S.meso, 1) + "–" + fmt(e.S.ecto, 1) : "–", '</td><td><button class="btn sm" data-load="').concat(r.id, '">Cargar</button> <button class="btn sm" data-del="').concat(r.id, '">Eliminar</button></td></tr>');
+        h += "<tr".concat(r.id === CURID ? ' style="font-weight:600"' : "", '><td><input type="checkbox" data-sel="').concat(r.id, '" ').concat(SEL.has(r.id) ? "checked" : "", ' aria-label="Seleccionar para comparar"></td><td class="num">').concat(fdate(recDate(r)), "</td><td>").concat(esc(clasResumen(r.info, CAMP)), '</td><td class="num">').concat(fmt(e.V.peso, 1), '</td><td class="num">').concat(s6 ? fmt(s6.v, 1) : "–", '</td><td class="num">').concat(e.K.ok ? fmt(e.K.by.adip.pctPeso, 1) : "–", '</td><td class="num">').concat(e.K.ok ? fmt(e.K.by.musc.kg, 1) : "–", '</td><td class="num">').concat(e.S.ok ? fmt(e.S.endo, 1) + "–" + fmt(e.S.meso, 1) + "–" + fmt(e.S.ecto, 1) : "–", '</td><td><button class="btn sm" data-load="').concat(r.id, '">Cargar</button> <button class="btn sm" data-del="').concat(r.id, '">Eliminar</button></td></tr>');
       });
     });
     $("dbTable").tBodies[0].innerHTML = h || '<tr><td colspan="9" class="note">'.concat(list.length ? "Ningún evaluado coincide con la búsqueda." : "La base está vacía. Guarda la evaluación actual o importa tus PFK.", "</td></tr>");
     $("cmpCount").textContent = SEL.size ? "".concat(SEL.size, " seleccionada").concat(SEL.size > 1 ? "s" : "") : "Ninguna seleccionada";
     renderCompare();
+    renderClasForm();
+    renderClasAdmin();
+    renderNorm();
   }
   $("dbTable").addEventListener("change", (e) => {
     const id = e.target.dataset.sel;
@@ -4345,7 +4572,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
       dbMsg("La base está vacía.", true);
       return;
     }
-    saveFile("base-cineantropometria_".concat((/* @__PURE__ */ new Date()).toISOString().slice(0, 10), ".json"), new Blob([JSON.stringify({ app: "calculadora-cineantropometrica", kind: "base", version: 1, exported: (/* @__PURE__ */ new Date()).toISOString(), records: list, ETM, BRAND, evaluadores: EVS }, null, 1)], { type: "application/json" }));
+    saveFile("base-cineantropometria_".concat((/* @__PURE__ */ new Date()).toISOString().slice(0, 10), ".json"), new Blob([JSON.stringify({ app: "calculadora-cineantropometrica", kind: "base", version: 1, exported: (/* @__PURE__ */ new Date()).toISOString(), records: list, ETM, BRAND, evaluadores: EVS, clasCampos: clasLoad(), grupos: ngLoad() }, null, 1)], { type: "application/json" }));
   });
   $("dbImport").addEventListener("change", async (e) => {
     const files = [...e.target.files];
@@ -4360,6 +4587,15 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
         let recs = [];
         if (kind === "json" && o.kind === "base") {
           recs = o.records || [];
+          if (Array.isArray(o.clasCampos)) {
+            CLAS = clasUnion(clasLoad(), o.clasCampos);
+            clasSave();
+          }
+          if (Array.isArray(o.grupos)) {
+            const gi = new Set(ngLoad().map((g) => g.id));
+            NG = ngLoad().concat(o.grupos.filter((g) => g && g.id && !gi.has(g.id)));
+            ngSave();
+          }
           if (o.BRAND && !BRAND.logo && !BRAND.bLab && !BRAND.bInst) {
             BRAND = Object.assign({ logo: "" }, o.BRAND);
             saveBrand();
@@ -4412,6 +4648,856 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
     renderDB();
     dbMsg("Importación: ".concat(add, " nuevas, ").concat(upd, " actualizadas, ").concat(skip, " repetidas omitidas.").concat(bad.length ? " No se pudieron leer: " + bad.join(", ") + "." : ""), !!bad.length);
   });
+  const CLASKEY = "antro_clas_campos_v1", CLAS_BASE = ["Posición o modalidad", "Nivel competitivo", "Categoría"], DISC = "Disciplina o actividad";
+  let CLAS = null, CLAS_VALS = {}, CLAS_SHOWN = "";
+  function clasLoad() {
+    if (CLAS) return CLAS;
+    CLAS = CLAS_BASE.slice();
+    if (store.ok) try {
+      const o = JSON.parse(localStorage.getItem(CLASKEY) || "null");
+      if (Array.isArray(o)) CLAS = o.map(A.clasClean).filter(Boolean);
+    } catch (e) {
+    }
+    return CLAS;
+  }
+  function clasSave() {
+    if (store.ok) try {
+      localStorage.setItem(CLASKEY, JSON.stringify(CLAS));
+    } catch (e) {
+    }
+  }
+  function clasUnion(a, b) {
+    const out = [], seen = /* @__PURE__ */ new Set();
+    [...a, ...b].forEach((c) => {
+      const k = A.clasNorm(c);
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        out.push(c);
+      }
+    });
+    return out;
+  }
+  function clasCampos(list, extra) {
+    list = list || dbAll();
+    const used = [];
+    list.forEach((r) => Object.entries(r.info && r.info.clas || {}).forEach(([k, v]) => {
+      if (A.clasClean(v)) used.push(k);
+    }));
+    if (extra) Object.entries(extra).forEach(([k, v]) => {
+      if (A.clasClean(v)) used.push(k);
+    });
+    return clasUnion(clasLoad(), used);
+  }
+  function clasFind(obj, campo) {
+    const n = A.clasNorm(campo), e = Object.entries(obj || {}).find(([k]) => A.clasNorm(k) === n);
+    return e ? A.clasClean(e[1]) : "";
+  }
+  function clasGet(info, campo) {
+    return campo === DISC ? A.clasClean(info.iAct) : clasFind(info.clas, campo);
+  }
+  function clasPut(info, campo, v) {
+    v = A.clasClean(v);
+    if (campo === DISC) {
+      info.iAct = v;
+      return;
+    }
+    const n = A.clasNorm(campo), c = {};
+    Object.entries(info.clas || {}).forEach(([k, x]) => {
+      if (A.clasNorm(k) !== n) c[k] = x;
+    });
+    if (v) c[campo] = v;
+    info.clas = c;
+  }
+  function clasValoresDe(list, campo) {
+    return A.clasValores(list.map((r) => ({ sujeto: r.info && r.info.iNombre, id: r.id, valor: clasGet(r.info || {}, campo) })));
+  }
+  function clasResumen(info, campos) {
+    return [DISC, ...campos || clasCampos()].map((c) => clasGet(info || {}, c)).filter(Boolean).join(" · ");
+  }
+  function clasInputs() {
+    const o = {};
+    document.querySelectorAll("#clasForm [data-clas]").forEach((i) => {
+      const v = A.clasClean(i.value);
+      if (v) o[i.dataset.clas] = v;
+    });
+    return o;
+  }
+  const optsOf = (vals) => vals.map((v) => '<option value="'.concat(esc(v.etiqueta), '">')).join("");
+  function renderClasForm(cur) {
+    const list = dbAll(), keep = cur || clasInputs(), campos = clasCampos(list, keep);
+    CLAS_VALS = {};
+    [DISC, ...campos].forEach((c) => CLAS_VALS[c] = clasValoresDe(list, c));
+    $("dl_act").innerHTML = optsOf(CLAS_VALS[DISC]);
+    $("clasLists").innerHTML = campos.map((c, i) => '<datalist id="dl_c'.concat(i, '">').concat(optsOf(CLAS_VALS[c]), "</datalist>")).join("");
+    const sig = JSON.stringify(campos);
+    if (cur || sig !== CLAS_SHOWN) {
+      CLAS_SHOWN = sig;
+      $("clasForm").innerHTML = campos.map((c, i) => "<label>".concat(esc(c), '<input type="text" data-clas="').concat(esc(c), '" list="dl_c').concat(i, '" autocomplete="off" value="').concat(esc(clasFind(keep, c)), '"></label>')).join("");
+    }
+  }
+  function clasCanon(inp, campo) {
+    const v = A.clasClean(inp.value);
+    if (!v) return;
+    const hit = (CLAS_VALS[campo] || []).find((x) => x.clave === A.clasNorm(v));
+    if (hit && hit.etiqueta !== inp.value) {
+      inp.value = hit.etiqueta;
+      schedule();
+    }
+  }
+  $("clasForm").addEventListener("input", schedule);
+  $("clasForm").addEventListener("change", (e) => {
+    const c = e.target.dataset && e.target.dataset.clas;
+    if (c) clasCanon(e.target, c);
+  });
+  $("iAct").addEventListener("change", (e) => clasCanon(e.target, DISC));
+  function caMsg(t, warn) {
+    const m = $("caMsg");
+    m.textContent = t;
+    m.classList.toggle("warn", !!warn);
+  }
+  function renderClasAdmin() {
+    const list = dbAll(), campos = [DISC, ...clasCampos(list)], sel = $("caCampo"), prev = sel.value;
+    sel.innerHTML = campos.map((c2) => "<option>".concat(esc(c2), "</option>")).join("");
+    sel.value = campos.includes(prev) ? prev : DISC;
+    const c = sel.value, vals = clasValoresDe(list, c), sin = list.filter((r) => !clasGet(r.info || {}, c)).length;
+    $("caTable").tBodies[0].innerHTML = vals.map((v) => '<tr><td><input type="checkbox" data-ca="'.concat(esc(v.clave), '" aria-label="Marcar ').concat(esc(v.etiqueta), '"></td><td>').concat(esc(v.etiqueta), '</td><td class="num">').concat(v.sujetos, '</td><td class="num">').concat(v.evaluaciones, '</td><td class="note">').concat(v.variantes.length > 1 ? esc(v.variantes.join(" | ")) : "", "</td></tr>")).join("") || '<tr><td colspan="5" class="note">Ninguna evaluación guardada tiene un valor en este campo.</td></tr>';
+    $("caSin").textContent = "".concat(sin, " de ").concat(list.length, " evaluaciones sin valor en «").concat(c, "».");
+    $("caDl").innerHTML = optsOf(vals);
+    ["caDel", "caRen", "caRenBtn"].forEach((id) => $(id).disabled = c === DISC);
+  }
+  function caInput(campo) {
+    return campo === DISC ? $("iAct") : [...document.querySelectorAll("#clasForm [data-clas]")].find((i) => A.clasNorm(i.dataset.clas) === A.clasNorm(campo));
+  }
+  function caRename(hacia) {
+    const c = $("caCampo").value, keys = new Set([...document.querySelectorAll("#caTable [data-ca]:checked")].map((x) => x.dataset.ca));
+    if (!keys.size) {
+      caMsg("Marca uno o más valores de la tabla.", true);
+      return false;
+    }
+    hacia = A.clasClean(hacia);
+    const list = dbAll();
+    let n = 0;
+    list.forEach((r) => {
+      const v = clasGet(r.info || {}, c);
+      if (v && keys.has(A.clasNorm(v)) && v !== hacia) {
+        r.info = r.info || {};
+        clasPut(r.info, c, hacia);
+        n++;
+      }
+    });
+    const inp = caInput(c);
+    if (inp && keys.has(A.clasNorm(inp.value))) {
+      inp.value = hacia;
+      schedule();
+    }
+    if (dbSave(list)) {
+      caMsg(n === 1 ? "1 evaluación actualizada." : "".concat(n, " evaluaciones actualizadas."));
+      $("caHacia").value = "";
+      renderDB();
+    }
+    return true;
+  }
+  $("caCampo").addEventListener("change", () => {
+    caMsg("");
+    renderClasAdmin();
+  });
+  $("caApply").addEventListener("click", () => {
+    if (!A.clasClean($("caHacia").value)) {
+      caMsg("Escribe o elige el nuevo valor.", true);
+      $("caHacia").focus();
+      return;
+    }
+    caRename($("caHacia").value);
+  });
+  const arm = (b, txt, fn) => {
+    if (b.dataset.armed !== "1") {
+      const t0 = b.textContent;
+      b.dataset.armed = "1";
+      b.textContent = txt;
+      b.classList.add("primary");
+      setTimeout(() => {
+        if (b.isConnected && b.dataset.armed === "1") {
+          b.dataset.armed = "";
+          b.textContent = t0;
+          b.classList.remove("primary");
+        }
+      }, 4e3);
+      return;
+    }
+    b.dataset.armed = "";
+    b.classList.remove("primary");
+    fn();
+  };
+  $("caBorrar").addEventListener("click", (e) => {
+    const b = e.currentTarget, t0 = "Dejar vacíos";
+    arm(b, "¿Borrar esos valores? Confirma", () => {
+      b.textContent = t0;
+      caRename("");
+    });
+  });
+  $("caAdd").addEventListener("click", () => {
+    const v = A.clasClean($("caNuevo").value);
+    if (!v) {
+      caMsg("Escribe el nombre del campo nuevo.", true);
+      return;
+    }
+    if ([DISC, ...clasCampos()].some((c) => A.clasNorm(c) === A.clasNorm(v))) {
+      caMsg("Ese campo ya existe.", true);
+      return;
+    }
+    CLAS = [...clasLoad(), v];
+    clasSave();
+    $("caNuevo").value = "";
+    renderClasForm(clasInputs());
+    renderClasAdmin();
+    $("caCampo").value = v;
+    renderClasAdmin();
+    caMsg("Campo «".concat(v, "» agregado."));
+  });
+  function caFieldRename(viejo, nuevo) {
+    const n = A.clasNorm(viejo), list = dbAll();
+    let k = 0;
+    list.forEach((r) => {
+      const cl = (r.info || {}).clas || {};
+      const hit = Object.keys(cl).filter((x) => A.clasNorm(x) === n);
+      if (!hit.length) return;
+      const v = cl[hit[0]];
+      hit.forEach((x) => delete cl[x]);
+      if (nuevo && A.clasClean(v)) clasPut(r.info, nuevo, v);
+      k++;
+    });
+    CLAS = clasUnion(clasLoad().map((c) => A.clasNorm(c) === n ? nuevo : c).filter(Boolean), nuevo ? [nuevo] : []);
+    const cur = clasInputs(), val = clasFind(cur, viejo);
+    Object.keys(cur).forEach((x) => {
+      if (A.clasNorm(x) === n) delete cur[x];
+    });
+    if (nuevo && val) cur[nuevo] = val;
+    clasSave();
+    if (dbSave(list)) {
+      renderClasForm(cur);
+      renderDB();
+      if (nuevo) $("caCampo").value = nuevo;
+      renderClasAdmin();
+      schedule();
+    }
+    return k;
+  }
+  $("caRenBtn").addEventListener("click", () => {
+    const v = A.clasClean($("caRen").value), c = $("caCampo").value;
+    if (!v) {
+      caMsg("Escribe el nuevo nombre del campo.", true);
+      return;
+    }
+    if (A.clasNorm(v) !== A.clasNorm(c) && [DISC, ...clasCampos()].some((x) => A.clasNorm(x) === A.clasNorm(v))) {
+      caMsg("Ya existe un campo con ese nombre.", true);
+      return;
+    }
+    const k = caFieldRename(c, v);
+    $("caRen").value = "";
+    caMsg("Campo renombrado (".concat(k, " evaluaciones)."));
+  });
+  $("caDel").addEventListener("click", (e) => {
+    const c = $("caCampo").value;
+    arm(e.currentTarget, "¿Quitar el campo y sus valores? Confirma", () => {
+      e.currentTarget.textContent = "Quitar campo";
+      const k = caFieldRename(c, "");
+      caMsg("Campo «".concat(c, "» quitado").concat(k ? " y su valor borrado en ".concat(k, " evaluaciones") : "", "."));
+    });
+  });
+  const NGKEY = "antro_grupos_v1", NG_MARK = "ANTHROPOS-NORMAS v1";
+  const NORM_VARS = [
+    ...Object.values(A.VAR).map((v) => [v.key, v.name, v.unit, 1]),
+    ...A.METRICS.filter((m) => !A.VAR[m.key]).map((m) => [m.key, m.label + (m.key === "adip_pct" || m.key === "musc_pct" ? " (%)" : ""), m.unit, m.dec])
+  ];
+  const NV = Object.fromEntries(NORM_VARS.map(([k, n, u, d]) => [k, { n, u, d }]));
+  const NG_ORIGEN = { propia: "propia (tu base)", literatura: "literatura", importada: "importada (agregados)" };
+  const NG_ESTADO = { ok: "✔ n ≥ 20", preliminar: "⚠ referencia preliminar (n < 20)", insuficiente: "✖ n < 10: sin percentiles" };
+  let NG = null;
+  function ngLoad() {
+    if (NG) return NG;
+    NG = [];
+    if (store.ok) try {
+      const o = JSON.parse(localStorage.getItem(NGKEY) || "[]");
+      if (Array.isArray(o)) NG = o.filter((g) => g && g.id);
+    } catch (e) {
+    }
+    return NG;
+  }
+  function ngSave() {
+    if (store.ok) try {
+      localStorage.setItem(NGKEY, JSON.stringify(NG));
+    } catch (e) {
+      ngMsg("No se pudo guardar el grupo: el almacenamiento del navegador está lleno.", true);
+    }
+  }
+  function ngMsg(t, warn) {
+    const m = $("ngMsg");
+    m.textContent = t;
+    m.classList.toggle("warn", !!warn);
+  }
+  function ngNew(nombre, origen, kw) {
+    const now = (/* @__PURE__ */ new Date()).toISOString().slice(0, 19);
+    const g = Object.assign({ id: uid(), nombre, origen: origen || "propia", creado: now, actualizado: now }, kw || {});
+    if (g.origen === "propia" && !g.filtro) g.filtro = { sexo: "", edad_min: null, edad_max: null, campos: {}, sujeto: "ultima" };
+    return g;
+  }
+  function ngItems(list, campos) {
+    return list.map((r) => {
+      const inf = r.info || {};
+      let edad = num(inf.iEdad);
+      const a = A.ageOf(dateOf(inf.iNac), dateOf(inf.iFecha));
+      if (a != null) edad = a;
+      return { id: r.id, sujeto: inf.iNombre || "", fecha: recDate(r) || "", sexo: inf.iSexo || "", edad, campos: Object.fromEntries([DISC, ...campos].map((c) => [c, clasGet(inf, c)])), r };
+    });
+  }
+  function ngValues(r) {
+    const e = evalRecord(r);
+    let o = {};
+    try {
+      o = A.outcomes(e.V, e.sexo || null, e.edad, $("oAdj").checked);
+    } catch (err) {
+    }
+    const out = {};
+    NORM_VARS.forEach(([k]) => {
+      out[k] = A.VAR[k] ? e.V[k] != null && isFinite(e.V[k]) ? e.V[k] : null : o[k] != null && isFinite(o[k]) ? o[k] : null;
+    });
+    return out;
+  }
+  function ngDescribe(recs) {
+    const vals = recs.map(ngValues), out = {};
+    NORM_VARS.forEach(([k]) => {
+      const s = A.normStats(vals.map((v) => v[k]));
+      if (s) out[k] = s;
+    });
+    return out;
+  }
+  function ngSelected(g, list, campos) {
+    return A.normSelect(ngItems(list, campos), g.filtro || {}).map((it) => it.r);
+  }
+  function ngStats(g, list, campos) {
+    if (g.origen !== "propia") {
+      const st = g.stats || {};
+      return { st, n: Math.max(0, ...Object.values(st).map((s) => s.n || 0)), recs: null };
+    }
+    const recs = ngSelected(g, list, campos);
+    return { st: ngDescribe(recs), n: recs.length, recs };
+  }
+  function ngResumen(f) {
+    const p = [];
+    if (f.sexo) p.push(f.sexo === "F" ? "mujeres" : "hombres");
+    const lo = f.edad_min, hi = f.edad_max;
+    if (lo != null && hi != null) p.push("".concat(lo, "–").concat(hi, " años"));
+    else if (lo != null) p.push("".concat(lo, " años o más"));
+    else if (hi != null) p.push("hasta ".concat(hi, " años"));
+    Object.entries(f.campos || {}).forEach(([c, v]) => {
+      if (v && v.length) p.push("".concat(c, ": ") + v.map((x) => x || "(sin valor)").join(" o "));
+    });
+    p.push((f.sujeto || "ultima") === "ultima" ? "evaluación más reciente" : "primera evaluación");
+    return p.join(" · ");
+  }
+  const ngNum = (v) => {
+    if (v == null || String(v).trim() === "") return null;
+    const x = Number(String(v).replace(",", "."));
+    if (!isFinite(x)) throw new Error("valor no numérico: «".concat(v, "»"));
+    return x;
+  };
+  function renderNorm() {
+    const groups = ngLoad(), list = dbAll(), campos = clasCampos(list), sel = $("ngSel"), prev = sel.value;
+    sel.innerHTML = groups.length ? groups.map((g2) => '<option value="'.concat(g2.id, '">').concat(esc((g2.nombre || "(sin nombre)") + " · " + (NG_ORIGEN[g2.origen] || "")), "</option>")).join("") : '<option value="">(no hay grupos)</option>';
+    if (groups.some((g2) => g2.id === prev)) sel.value = prev;
+    const g = groups.find((x) => x.id === sel.value);
+    $("ngDel").disabled = !g;
+    $("ngCsv").disabled = !g;
+    if (!g) {
+      $("ngEdit").innerHTML = "";
+      $("ngInfo").textContent = "Crea un grupo con tu base o carga normas de la literatura.";
+      $("ngTable").innerHTML = "";
+      $("ngSubs").hidden = true;
+      $("ngFoot").hidden = true;
+      return;
+    }
+    renderNgCmp();
+    if (g.origen === "propia") renderNgEditor(g, list, campos);
+    else {
+      const sx = { F: "mujeres", M: "hombres" }[g.sexo || ""] || "ambos sexos", ed = g.edad_min != null || g.edad_max != null ? " · ".concat(g.edad_min != null ? g.edad_min : "", "–").concat(g.edad_max != null ? g.edad_max : "", " años") : "";
+      $("ngEdit").innerHTML = '<div class="note"><b>'.concat(esc(g.nombre), "</b> · ").concat(NG_ORIGEN[g.origen], " · ").concat(sx).concat(ed).concat(g.descripcion ? "<br>" + esc(g.descripcion) : "").concat(g.cita ? "<br>Fuente: " + esc(g.cita) : "").concat(g.congelado ? "<br>Estadísticos congelados el ".concat(esc(g.congelado), " (no se recalculan).") : "", "</div>");
+    }
+    renderNgStats(g, list, campos);
+  }
+  function renderNgEditor(g, list, campos) {
+    const f = g.filtro, opt = (v, cur) => '<option value="'.concat(v, '"').concat(cur === v ? " selected" : "", ">");
+    const fs = [DISC, ...campos].map((c) => {
+      const vals = ["", ...clasValoresDe(list, c).map((v) => v.etiqueta)], cur = (f.campos || {})[c] || [];
+      cur.forEach((v) => {
+        if (!vals.includes(v)) vals.push(v);
+      });
+      return '<fieldset class="ngf"><legend>'.concat(esc(c), "</legend>").concat(vals.map((v) => '<label><input type="checkbox" data-ngc="'.concat(esc(c), '" value="').concat(esc(v), '"').concat(cur.includes(v) ? " checked" : "", ">").concat(v ? esc(v) : "<i>(sin valor)</i>", "</label>")).join(""), "</fieldset>");
+    }).join("");
+    $("ngEdit").innerHTML = '<div class="form">\n    <label>Nombre del grupo<input id="ngNombre" type="text" value="'.concat(esc(g.nombre || ""), '" placeholder="p. ej., BJJ · hombres adultos · nacional"></label>\n    <label>Sexo<select id="ngSexo">').concat(opt("", f.sexo || ""), "Ambos</option>").concat(opt("F", f.sexo), "Mujeres</option>").concat(opt("M", f.sexo), 'Hombres</option></select></label>\n    <label>Edad mínima (años cumplidos)<input id="ngLo" type="number" min="0" max="110" step="1" value="').concat(f.edad_min != null ? f.edad_min : "", '"></label>\n    <label>Edad máxima (años cumplidos)<input id="ngHi" type="number" min="0" max="110" step="1" value="').concat(f.edad_max != null ? f.edad_max : "", '"></label>\n    <label>Dato de cada sujeto<select id="ngSuj">').concat(opt("ultima", f.sujeto || "ultima"), "Evaluación más reciente</option>").concat(opt("primera", f.sujeto), 'Primera evaluación</option></select></label></div>\n    <p class="note">Clasificación: marca uno o más valores por campo (nada marcado = cualquiera). «(sin valor)» incluye a quienes no tienen nada en ese campo; en la disciplina equivale a población general.</p>\n    <div class="ngfs">').concat(fs, "</div>");
+  }
+  function ngReadEditor(g) {
+    const f = g.filtro, n = (id) => {
+      const v = $(id).value;
+      return v === "" ? null : Math.max(0, Math.round(Number(v)));
+    };
+    g.nombre = A.clasClean($("ngNombre").value) || "Nuevo grupo";
+    f.sexo = $("ngSexo").value;
+    f.edad_min = n("ngLo");
+    f.edad_max = n("ngHi");
+    f.sujeto = $("ngSuj").value;
+    const c = {};
+    document.querySelectorAll("#ngEdit [data-ngc]:checked").forEach((i) => {
+      (c[i.dataset.ngc] = c[i.dataset.ngc] || []).push(i.value);
+    });
+    f.campos = c;
+    g.actualizado = (/* @__PURE__ */ new Date()).toISOString().slice(0, 19);
+  }
+  function renderNgStats(g, list, campos) {
+    const { st, n, recs } = ngStats(g, list, campos);
+    $("ngInfo").innerHTML = g.origen === "propia" ? "<b>".concat(n, " sujetos</b> · ").concat(NG_ESTADO[A.normEstado(n)], ' · <span class="note">').concat(esc(ngResumen(g.filtro)), "</span>") : "<b>n máx. ".concat(n || "—", "</b>");
+    $("ngSubs").hidden = !(recs && recs.length);
+    if (recs) $("ngSubsT").tBodies[0].innerHTML = ngItems(recs, campos).map((it) => "<tr><td>".concat(esc(it.sujeto), '</td><td class="num">').concat(fdate(it.fecha), "</td><td>").concat(esc(it.sexo), '</td><td class="num">').concat(it.edad != null ? fmt(it.edad, 1) : "–", "</td><td>").concat(esc(clasResumen(it.r.info, campos)), "</td></tr>")).join("");
+    const keys = NORM_VARS.filter(([k]) => st[k]);
+    if (!keys.length) {
+      $("ngTable").innerHTML = '<tr><td class="note">'.concat(g.origen === "propia" ? "Ningún sujeto cumple el filtro todavía." : "El grupo no tiene estadísticos.", "</td></tr>");
+      $("ngFoot").hidden = true;
+      return;
+    }
+    const has = (c) => keys.some(([k]) => {
+      const s = st[k];
+      return c.startsWith("P") ? (s.p || {})[c.slice(1)] != null : s[c] != null;
+    });
+    const cols = ["n", "media", "de", "min", "max", ...A.NORM_PCTS.map((p) => "P" + p), "asim"].filter(has);
+    const lab = { n: "n", media: "Media", de: "DE", min: "Mín", max: "Máx", asim: "Asimetría" };
+    const val = (s, c) => c.startsWith("P") ? (s.p || {})[c.slice(1)] : s[c];
+    $("ngTable").innerHTML = "<thead><tr><th>Variable</th><th>Unidad</th>".concat(cols.map((c) => '<th class="num">'.concat(lab[c] || c, "</th>")).join(""), "</tr></thead><tbody>") + keys.map(([k, nm, u, d]) => "<tr><td>".concat(esc(nm), "</td><td>").concat(esc(u), "</td>").concat(cols.map((c) => {
+      const v = val(st[k], c);
+      return '<td class="num">'.concat(v == null ? "–" : c === "n" ? v : fmt(v, d + (c === "de" || c === "asim" ? 1 : 0)), "</td>");
+    }).join(""), "</tr>")).join("") + "</tbody>";
+    $("ngFoot").hidden = false;
+  }
+  $("ngSel").addEventListener("change", () => {
+    ngMsg("");
+    renderNorm();
+  });
+  $("ngNew").addEventListener("click", () => {
+    const g = ngNew("Nuevo grupo");
+    ngLoad().push(g);
+    ngSave();
+    renderNorm();
+    $("ngSel").value = g.id;
+    renderNorm();
+    $("ngNombre") && $("ngNombre").select();
+  });
+  $("ngEdit").addEventListener("change", () => {
+    const g = ngLoad().find((x) => x.id === $("ngSel").value);
+    if (!g || g.origen !== "propia") return;
+    ngReadEditor(g);
+    ngSave();
+    const o = $("ngSel").selectedOptions[0];
+    if (o) o.textContent = g.nombre + " · " + NG_ORIGEN[g.origen];
+    const list = dbAll();
+    renderNgStats(g, list, clasCampos(list));
+    renderNgCmp();
+  });
+  $("ngDel").addEventListener("click", (e) => {
+    const g = ngLoad().find((x) => x.id === $("ngSel").value);
+    if (!g) return;
+    arm(e.currentTarget, "¿Eliminar el grupo? Confirma", () => {
+      e.currentTarget.textContent = "Eliminar grupo";
+      NG = ngLoad().filter((x) => x.id !== g.id);
+      ngSave();
+      ngMsg("Grupo «".concat(g.nombre, "» eliminado."));
+      renderNorm();
+    });
+  });
+  $("ngCsv").addEventListener("click", () => {
+    const g = ngLoad().find((x) => x.id === $("ngSel").value);
+    if (!g) return;
+    const list = dbAll(), { st } = ngStats(g, list, clasCampos(list));
+    const head = ["Código", "Variable", "Unidad", "n", "Media", "DE", "Mín", "Máx", ...A.NORM_PCTS.map((p) => "P" + p), "Asimetría"];
+    const c = (v) => v == null ? "" : String(v).replace(".", ","), q = (t) => '"'.concat(String(t).replace(/"/g, '""'), '"');
+    const rows = NORM_VARS.filter(([k]) => st[k]).map(([k, nm, u]) => {
+      const s = st[k];
+      return [k, q(nm), q(u), s.n, c(s.media), c(s.de), c(s.min), c(s.max), ...A.NORM_PCTS.map((p) => c((s.p || {})[p])), c(s.asim)].join(";");
+    });
+    saveFile("normas_".concat(slug(g.nombre), ".csv"), new Blob(["\uFEFF" + [head.join(";"), ...rows].join("\n")], { type: "text/csv" }));
+  });
+  const NG_INFO = [["Nombre del grupo", "nombre"], ["Cita o fuente", "cita"], ["Sexo (F, M o vacío = ambos)", "sexo"], ["Edad mínima (años)", "edad_min"], ["Edad máxima (años)", "edad_max"], ["Descripción (disciplina, nivel, posición…)", "descripcion"]];
+  const NG_HEAD = ["Código", "Variable", "Unidad", "n", "Media", "DE", ...A.NORM_PCTS.map((p) => "P" + p)];
+  $("ngTpl").addEventListener("click", () => {
+    const aoa = [[NG_MARK, "No cambies esta celda ni la columna «Código»."], ...NG_INFO.map(([l]) => [l, ""]), [], NG_HEAD, ...NORM_VARS.map(([k, n, u]) => [k, n, u])];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [42, 34, 9, 7, 9, 9, 8, 8, 8, 8, 8, 8, 8].map((w) => ({ wch: w }));
+    const info = XLSX.utils.aoa_to_sheet([["Planilla de normas de la literatura · Anthropos"], [""], ["1. Completa los datos del grupo (filas 2 a 7): nombre, cita completa, sexo, rango de edad y descripción."], ["2. Para cada variable que informe el estudio escribe n, media y DE. Los percentiles son opcionales."], ["3. Deja vacías las variables que el estudio no informa (no pongas 0)."], ["4. Usa las mismas unidades de la columna «Unidad» (pliegues en mm, perímetros en cm, masa en kg)."], ["5. Revisa dos veces los valores transcritos: Anthropos no puede detectar un error de copia."], ["6. Carga la planilla en «Grupos de referencia» → «Cargar planilla completada»."]]);
+    info["!cols"] = [{ wch: 110 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Normas");
+    XLSX.utils.book_append_sheet(wb, info, "Instrucciones");
+    saveFile("planilla_normas_anthropos.xlsx", new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  });
+  function ngParseRows(rows) {
+    rows = rows.map((r) => {
+      r = Array.from(r || []);
+      while (r.length < 13) r.push(null);
+      return r;
+    });
+    if (!rows.length || String(rows[0][0] == null ? "" : rows[0][0]).trim() !== NG_MARK) throw new Error("no es la planilla de normas de Anthropos (falta la marca en A1)");
+    const info = {}, warn = [], labels = Object.fromEntries(NG_INFO.map(([l, k]) => [A.clasNorm(l), k]));
+    let hi = null;
+    for (let i = 1; i < rows.length; i++) {
+      const lab = A.clasNorm(rows[i][0]);
+      if (lab === A.clasNorm("Código")) {
+        hi = i;
+        break;
+      }
+      if (labels[lab]) info[labels[lab]] = rows[i][1];
+    }
+    if (hi == null) throw new Error("no se encontró la fila de encabezado «Código»");
+    const nombre = A.clasClean(info.nombre);
+    if (!nombre) throw new Error("falta el nombre del grupo");
+    const sexo = String(info.sexo == null ? "" : info.sexo).trim().toUpperCase().slice(0, 1);
+    if (!["", "F", "M"].includes(sexo)) throw new Error("el sexo debe ser F, M o vacío");
+    const stt = {};
+    rows.slice(hi + 1).forEach((r) => {
+      const k = String(r[0] == null ? "" : r[0]).trim();
+      if (!k) return;
+      let n, media, de, pc;
+      try {
+        n = ngNum(r[3]);
+        media = ngNum(r[4]);
+        de = ngNum(r[5]);
+        pc = {};
+        A.NORM_PCTS.forEach((p, j) => {
+          const v = ngNum(r[6 + j]);
+          if (v != null) pc[String(p)] = v;
+        });
+      } catch (e) {
+        warn.push("".concat(k, ": ").concat(e.message, "; se omite."));
+        return;
+      }
+      if (media == null) return;
+      if (!NV[k]) {
+        warn.push("Código desconocido «".concat(k, "»; se omite."));
+        return;
+      }
+      if (de == null || de <= 0) {
+        warn.push("".concat(NV[k].n, ": falta la DE (o no es positiva); se omite."));
+        return;
+      }
+      const vs = A.NORM_PCTS.filter((p) => pc[p] != null).map((p) => pc[p]);
+      if (vs.some((v, j) => j && v < vs[j - 1])) {
+        warn.push("".concat(NV[k].n, ": los percentiles no van en orden creciente; se omiten."));
+        pc = {};
+      }
+      if (n == null) warn.push("".concat(NV[k].n, ": sin n informado."));
+      stt[k] = { n: n ? Math.round(n) : null, media, de, min: null, max: null, asim: null, p: pc };
+    });
+    if (!Object.keys(stt).length) throw new Error("ninguna variable tiene media y DE");
+    const ed = (x) => {
+      const v = ngNum(x);
+      return v == null ? null : Math.trunc(v);
+    };
+    const g = ngNew(nombre, "literatura", { cita: A.clasClean(info.cita), descripcion: A.clasClean(info.descripcion), sexo, edad_min: ed(info.edad_min), edad_max: ed(info.edad_max), stats: stt });
+    if (!g.cita) warn.push("Sin cita: agrégala para poder informar la fuente de la norma.");
+    return { g, warn };
+  }
+  $("ngLit").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+      const { g, warn } = ngParseRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }));
+      ngLoad().push(g);
+      ngSave();
+      renderNorm();
+      $("ngSel").value = g.id;
+      renderNorm();
+      ngMsg("Grupo «".concat(g.nombre, "» importado con ").concat(Object.keys(g.stats).length, " variables.").concat(warn.length ? " Avisos: " + warn.join(" ") : ""), !!warn.length);
+    } catch (err) {
+      ngMsg("No se pudo importar: " + err.message, true);
+    }
+  });
+  function ngExport() {
+    const list = dbAll(), campos = clasCampos(list), out = [], omit = [];
+    ngLoad().forEach((g) => {
+      let { st, n } = ngStats(g, list, campos);
+      if (g.origen === "propia") {
+        if (n < A.NORM_MIN_PCT) {
+          omit.push(g.nombre);
+          return;
+        }
+        st = Object.fromEntries(Object.entries(st).map(([k, s]) => [k, Object.assign({}, s, { min: null, max: null })]));
+        const c = Object.assign({}, g);
+        delete c.filtro;
+        out.push(Object.assign(c, { origen: "importada", descripcion: ngResumen(g.filtro), congelado: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), stats: st }));
+      } else out.push(Object.assign({}, g, { stats: st }));
+    });
+    return { app: "anthropos", kind: "normas", version: 1, grupos: out, omitidos: omit };
+  }
+  $("ngExp").addEventListener("click", () => {
+    const ex = ngExport();
+    if (!ex.grupos.length) {
+      ngMsg(ex.omitidos.length ? "No hay grupos para exportar (con n < 10: ".concat(ex.omitidos.join(", "), ").") : "No hay grupos para exportar.", true);
+      return;
+    }
+    saveFile("normas_anthropos_".concat((/* @__PURE__ */ new Date()).toISOString().slice(0, 10), ".json"), new Blob([JSON.stringify(ex, null, 1)], { type: "application/json" }));
+    ngMsg("".concat(ex.grupos.length, " grupos exportados.").concat(ex.omitidos.length ? " No se exportan (n < 10): " + ex.omitidos.join(", ") + "." : ""));
+  });
+  $("ngImp").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const o = JSON.parse(await f.text());
+      if (!o || o.kind !== "normas") throw new Error("el archivo no es un archivo de normas de Anthropos");
+      const ids = new Set(ngLoad().map((g) => g.id)), add = (o.grupos || []).filter((g) => g && g.id && g.stats && g.origen !== "propia" && !ids.has(g.id));
+      NG = ngLoad().concat(add);
+      ngSave();
+      renderNorm();
+      ngMsg("".concat(add.length, " grupos importados."));
+    } catch (err) {
+      ngMsg("No se pudo importar: " + err.message, true);
+    }
+  });
+  const NG_DEFAULT_VARS = ["peso", "talla", "s6", "adip_pct", "adip_kg", "musc_pct", "musc_kg", "imo", "endo", "meso", "ecto", "imc", "cin", "bflex"];
+  let NGCMP = null;
+  function ngMatches(info, edad, g, campos) {
+    const why = [], sx = info.iSexo || "";
+    if (g.origen === "propia") {
+      const f = g.filtro || {};
+      if (f.sexo && sx !== f.sexo) why.push("sexo distinto");
+      const lo = f.edad_min, hi = f.edad_max;
+      if (lo != null || hi != null) {
+        const a = edad == null ? null : Math.floor(edad + 1e-9);
+        if (a == null || lo != null && a < lo || hi != null && a > hi) why.push("edad fuera del rango");
+      }
+      Object.entries(f.campos || {}).forEach(([c, vals]) => {
+        if (vals && vals.length && !vals.map(A.clasNorm).includes(A.clasNorm(clasGet(info, c)))) why.push(c.toLowerCase() + " distinta");
+      });
+    } else {
+      if (g.sexo && sx && sx !== g.sexo) why.push("sexo distinto");
+      const a = edad == null ? null : Math.floor(edad + 1e-9);
+      if (a != null && (g.edad_min != null && a < g.edad_min || g.edad_max != null && a > g.edad_max)) why.push("edad fuera del rango");
+    }
+    return why;
+  }
+  function ngCurrent() {
+    const V = valuesOf(), sexo = $("iSexo").value || null, edad = num($("iEdad").value);
+    let o = {};
+    try {
+      o = A.outcomes(V, sexo, edad, $("oAdj").checked);
+    } catch (e) {
+    }
+    const out = {};
+    NORM_VARS.forEach(([k]) => {
+      const v = A.VAR[k] ? V[k] : o[k];
+      out[k] = v != null && isFinite(v) ? v : null;
+    });
+    return { vals: out, edad };
+  }
+  function ngValsFrom(V, sexo, edad) {
+    let o = {};
+    try {
+      o = A.outcomes(V, sexo || null, edad, $("oAdj").checked);
+    } catch (e) {
+    }
+    const out = {};
+    NORM_VARS.forEach(([k]) => {
+      const v = A.VAR[k] ? V[k] : o[k];
+      out[k] = v != null && isFinite(v) ? v : null;
+    });
+    return out;
+  }
+  function ngCompare(g, other) {
+    const list = dbAll(), campos = clasCampos(list), info = getInfo(), me = A.clasNorm(info.iNombre), cur = other ? { vals: ngValsFrom(other.V, other.sexo, other.edad), edad: other.edad } : ngCurrent();
+    let st, n, raw = null, excl = false;
+    if (g.origen === "propia") {
+      const all = ngSelected(g, list, campos), recs = all.filter((r) => !(me && A.clasNorm(r.info && r.info.iNombre) === me));
+      excl = recs.length < all.length;
+      const vals = recs.map(ngValues);
+      st = ngDescribe(recs);
+      n = recs.length;
+      raw = {};
+      NORM_VARS.forEach(([k]) => {
+        raw[k] = vals.map((v) => v[k]).filter((v) => v != null);
+      });
+    } else {
+      const x = ngStats(g, list, campos);
+      st = x.st;
+      n = x.n;
+    }
+    const keys = (g.vars || NG_DEFAULT_VARS).filter((k) => NV[k]);
+    const rows = NORM_VARS.filter(([k]) => keys.includes(k) && st[k] && cur.vals[k] != null).map(([k, nm, u, d]) => Object.assign({ key: k, nombre: nm, unidad: u, dec: d }, A.normCompareValue(cur.vals[k], st[k], raw && raw[k])));
+    return { grupo: g, n, rows, excluido: excl, no_corresponde: ngMatches(info, cur.edad, g, campos), estado: A.normEstado(n) };
+  }
+  function ngCmpRows(c, cls) {
+    return c.rows.map((r) => {
+      const d = r.dec, ms = r.de ? "".concat(fmt(r.media, d), " ± ").concat(fmt(r.de, d + 1)) : fmt(r.media, d);
+      const al = r.alertas.filter((a) => a.indexOf("asimétrica") >= 0);
+      return "<tr><td>".concat(esc(r.nombre), "</td><td>").concat(esc(r.unidad), '</td><td class="').concat(cls, '"><b>').concat(fmt(r.valor, d), '</b></td><td class="').concat(cls, '">').concat(ms, '</td><td class="').concat(cls, '">').concat(r.z != null ? sg(r.z, 2) : "–", '</td><td class="').concat(cls, '">').concat(esc(r.pct_txt || "–"), "</td><td>").concat(r.flecha, " ").concat(esc(r.lectura)).concat(al.length ? '<br><span class="note" style="color:#b4541f">'.concat(esc(al.join("; ")), "</span>") : "", "</td></tr>");
+    }).join("");
+  }
+  const NG_HEADROW = (cls) => '<tr><th>Variable</th><th></th><th class="'.concat(cls, '">Evaluado</th><th class="').concat(cls, '">Grupo (media ± DE)</th><th class="').concat(cls, '">z</th><th class="').concat(cls, '">Percentil</th><th>Lectura</th></tr>');
+  function ngCmpInfo(c) {
+    const g = c.grupo, est = { ok: "n = ".concat(c.n), preliminar: "n = ".concat(c.n, " · referencia preliminar (n < 20)"), insuficiente: "n = ".concat(c.n, " · grupo pequeño: sin percentiles (n < 10)") }[c.estado];
+    const desc = g.origen === "propia" ? "Base propia · " + ngResumen(g.filtro) : [g.origen === "literatura" ? "Literatura" : "Importado", g.descripcion, g.cita ? "Fuente: " + g.cita : "", g.congelado ? "estadísticos del " + g.congelado : ""].filter(Boolean).join(" · ");
+    return { desc: desc + " · " + est, notes: [c.excluido ? "El evaluado pertenece al grupo y se excluyó del cálculo para no compararlo consigo mismo." : "", c.no_corresponde.length ? "Atención: el evaluado no corresponde al grupo (" + c.no_corresponde.join(", ") + ")." : ""].filter(Boolean) };
+  }
+  function ngMetodos(c) {
+    return [...new Set(c.rows.map((r) => r.metodo).filter(Boolean))].sort().map((m) => A.NORM_METODO[m]).join("; ");
+  }
+  function renderNgVars(g) {
+    const sel = g && g.vars || NG_DEFAULT_VARS;
+    $("ngVars").innerHTML = NORM_VARS.map(([k, nm, u]) => '<label><input type="checkbox" data-ngv="'.concat(k, '"').concat(sel.includes(k) ? " checked" : "", ">").concat(esc(nm)).concat(u ? ' <span class="note">('.concat(esc(u), ")</span>") : "", "</label>")).join("");
+  }
+  function renderNgCmp() {
+    const box = $("ngCmpBox");
+    if (!box) return;
+    const g = ngLoad().find((x) => x.id === $("ngSel").value);
+    const V = valuesOf(), any = ALLV.some((k) => V[k] != null);
+    if (!g || !any) {
+      NGCMP = null;
+      $("ngCmpT").innerHTML = "";
+      $("ngCmpInfo").textContent = g ? "Ingresa o carga una evaluación para compararla con este grupo." : "";
+      box.hidden = !g;
+      return;
+    }
+    box.hidden = false;
+    if ($("ngVars").dataset.g !== g.id) {
+      renderNgVars(g);
+      $("ngVars").dataset.g = g.id;
+    }
+    const c = ngCompare(g);
+    NGCMP = c;
+    const inf = ngCmpInfo(c);
+    $("ngCmpInfo").innerHTML = esc(inf.desc) + inf.notes.map((t) => "<br><b>".concat(esc(t), "</b>")).join("");
+    $("ngCmpT").innerHTML = c.rows.length ? "<thead>".concat(NG_HEADROW("num"), "</thead><tbody>").concat(ngCmpRows(c, "num"), "</tbody>") : '<tr><td class="note">No hay variables en común entre la evaluación actual y el grupo.</td></tr>';
+    renderNgRadar(g, c);
+    $("ngCmpFoot").textContent = c.rows.length ? "Percentil: ".concat(ngMetodos(c), ". La lectura sitúa al evaluado respecto del grupo (▼▼ < P5, ▼ P5–P25, ● P25–P75, ▲ P75–P95, ▲▲ > P95); si un valor alto o bajo es favorable depende de la variable y del deporte.") : "";
+  }
+  $("ngVars").addEventListener("change", () => {
+    const g = ngLoad().find((x) => x.id === $("ngSel").value);
+    if (!g) return;
+    g.vars = [...document.querySelectorAll("#ngVars [data-ngv]:checked")].map((i) => i.dataset.ngv);
+    ngSave();
+    renderNgCmp();
+  });
+  function ngRadarCfg(g) {
+    return Object.assign({ escala: "z", invertir: [] }, g.radar || {});
+  }
+  function ngRadarSeries(g, c) {
+    const cfg = ngRadarCfg(g), [pts, omit] = A.radarPoints(c.rows, cfg.escala, cfg.invertir), out = [{ label: fdate($("iFecha").value) || "evaluación actual", pts, actual: true }];
+    if ($("ngPrev").checked && PREV && PREV.V) {
+      const pc = ngCompare(g, PREV);
+      out.unshift({ label: PREV.label || "evaluación anterior", pts: A.radarPoints(pc.rows, cfg.escala, cfg.invertir)[0], actual: false });
+    }
+    return { series: out, omit, escala: cfg.escala };
+  }
+  function deportE(el, data) {
+    const base = data.series[data.series.length - 1].pts;
+    if (base.length < 3) return echEmpty(el, "El deportograma necesita al menos 3 variables con valor en esta escala.");
+    const ch = ech(el, () => deportE(el, data));
+    el.__draw = (d) => deportE(d, data);
+    const z = data.escala === "z", lo = z ? -3 : 0, hi = z ? 3 : 100, band = z ? [-1, 1] : [25, 75], mid = z ? 0 : 50, n = base.length;
+    const fill = (v) => Array(n).fill(v);
+    const ser = [
+      { value: fill(band[1]), name: z ? "grupo: ±1 DE" : "grupo: P25–P75", symbol: "none", lineStyle: { width: 0 }, itemStyle: { color: C.sunk }, areaStyle: { color: C.sunk, opacity: 1 }, silent: true, z: 1 },
+      { value: fill(band[0]), name: "_mask", symbol: "none", lineStyle: { width: 0 }, areaStyle: { color: C.surface, opacity: 1 }, silent: true, z: 2 },
+      { value: fill(mid), name: z ? "media del grupo" : "P50 del grupo", symbol: "none", lineStyle: { color: C.muted, width: 1.3, type: "dashed" }, itemStyle: { color: C.muted }, silent: true, z: 3 }
+    ];
+    data.series.forEach((s) => {
+      const by = Object.fromEntries(s.pts.map((p) => [p.key, p])), col = s.actual ? C.c1 : C.prev;
+      ser.push({
+        value: base.map((p) => by[p.key] ? by[p.key].r : "-"),
+        name: s.label,
+        symbol: "circle",
+        symbolSize: s.actual ? 9 : 7,
+        z: s.actual ? 5 : 4,
+        lineStyle: { color: col, width: s.actual ? 2.6 : 1.6, type: s.actual ? "solid" : "dotted" },
+        itemStyle: { color: col, borderColor: C.surface, borderWidth: 1.5 }
+      });
+    });
+    ch.setOption({
+      animation: !SNAP,
+      legend: { bottom: 0, data: ser.filter((x) => x.name !== "_mask").map((x) => x.name), textStyle: { color: C.muted, fontFamily: EF.sans, fontSize: 12 }, itemWidth: 18, itemHeight: 10 },
+      tooltip: echTip({ trigger: "item", formatter: (q) => {
+        if (q.seriesIndex < 3) return "";
+        const s = data.series[q.seriesIndex - 3];
+        if (!s) return "";
+        return tBox(esc(s.label), s.actual ? C.c1 : C.prev, base.map((p) => {
+          const x = s.pts.find((y) => y.key === p.key);
+          return tRow(esc(p.nombre), x ? esc(x.texto) : "–");
+        }));
+      } }),
+      radar: {
+        center: ["50%", "47%"],
+        radius: "66%",
+        startAngle: 90,
+        splitNumber: z ? 6 : 4,
+        shape: "polygon",
+        indicator: base.map((p) => ({ name: p.nombre + (p.invertido ? " ⇄" : "") + "\n" + p.texto, min: lo, max: hi })),
+        axisName: { color: C.ink, fontFamily: EF.sans, fontSize: 11.5, lineHeight: 15 },
+        splitLine: { lineStyle: { color: C.line } },
+        splitArea: { show: false },
+        axisLine: { lineStyle: { color: C.line } }
+      },
+      series: ser.map((d, i) => ({ type: "radar", z: i + 1, silent: i < 3, data: [d] }))
+    }, { notMerge: true });
+  }
+  function renderNgRadar(g, c) {
+    const cfg = ngRadarCfg(g);
+    $("ngEsc").value = cfg.escala;
+    if ($("ngInv").dataset.g !== g.id || $("ngInv").dataset.v !== JSON.stringify(g.vars || NG_DEFAULT_VARS)) {
+      $("ngInv").dataset.g = g.id;
+      $("ngInv").dataset.v = JSON.stringify(g.vars || NG_DEFAULT_VARS);
+      $("ngInv").innerHTML = c.rows.map((r) => '<label><input type="checkbox" data-ngi="'.concat(r.key, '"').concat(cfg.invertir.includes(r.key) ? " checked" : "", ">").concat(esc(r.nombre), "</label>")).join("");
+    }
+    $("ngPrevL").hidden = !(PREV && PREV.V);
+    const d = ngRadarSeries(g, c), el = $("ngRadar");
+    if (!c.rows.length) {
+      el.hidden = true;
+      $("ngRadarFoot").textContent = "";
+      return;
+    }
+    el.hidden = false;
+    deportE(el, d);
+    const pts = d.series[d.series.length - 1].pts, notes = [];
+    if (d.omit.length) notes.push("Sin dato en esta escala: " + d.omit.join(", ") + ".");
+    if (pts.some((p) => p.recortado)) notes.push("Puntos en el borde: valor fuera de la escala" + (d.escala === "z" ? " (±3)." : " del percentil tabulado."));
+    $("ngRadarFoot").textContent = (d.escala === "z" ? "Banda gris: ±1 DE del grupo; línea discontinua: media." : "Banda gris: P25–P75 del grupo; línea discontinua: P50.") + " ⇄ = eje invertido (hacia afuera, menor valor). " + notes.join(" ");
+  }
+  $("ngEsc").addEventListener("change", () => {
+    const g = ngLoad().find((x) => x.id === $("ngSel").value);
+    if (!g) return;
+    g.radar = Object.assign(ngRadarCfg(g), { escala: $("ngEsc").value });
+    ngSave();
+    renderNgCmp();
+  });
+  $("ngInv").addEventListener("change", () => {
+    const g = ngLoad().find((x) => x.id === $("ngSel").value);
+    if (!g) return;
+    g.radar = Object.assign(ngRadarCfg(g), { invertir: [...document.querySelectorAll("#ngInv [data-ngi]:checked")].map((i) => i.dataset.ngi) });
+    ngSave();
+    renderNgCmp();
+  });
+  $("ngPrev").addEventListener("change", renderNgCmp);
+  function ngRadarImg(g, c) {
+    const d = ngRadarSeries(g, c);
+    if (d.series[d.series.length - 1].pts.length < 3) return "";
+    const img = withLight(() => echSnap((el) => deportE(el, d), 760, 560));
+    return img ? '<h3>Deportograma</h3><img src="'.concat(img, '" alt="Deportograma" style="width:82%;display:block;margin:0 auto"><p class="note">').concat(esc($("ngRadarFoot").textContent), "</p>") : "";
+  }
+  function ngReportPage(head, foot) {
+    if (!$("ngRep").checked) return null;
+    const g = ngLoad().find((x) => x.id === $("ngSel").value);
+    if (!g) return null;
+    const c = ngCompare(g);
+    if (!c.rows.length) return null;
+    const inf = ngCmpInfo(c);
+    return '<section class="rp">'.concat(head, "<h2>Comparación con grupo de referencia: ").concat(esc(g.nombre), '</h2><p class="note">').concat(esc(inf.desc), "</p>").concat(inf.notes.map((t) => '<p class="note"><b>'.concat(esc(t), "</b></p>")).join(""), "\n    <table><thead>").concat(NG_HEADROW("n"), "</thead><tbody>").concat(ngCmpRows(c, "n"), "</tbody></table>").concat(ngRadarImg(g, c), '\n    <p class="note">z = (valor − media del grupo) / DE. Percentil: ').concat(esc(ngMetodos(c)), ". La lectura sitúa al evaluado respecto del grupo (▼▼ < P5, ▼ P5–P25, ● P25–P75, ▲ P75–P95, ▲▲ > P95); no es un juicio de valor: que un valor alto o bajo sea favorable depende de la variable y del deporte.</p>").concat(foot, "</section>");
+  }
   const SERCOL = ["prev", "c1", "c3", "c4", "c2", "accent"];
   function cmpSeries() {
     const list = dbAll();
@@ -5854,7 +6940,9 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
     return M;
   }, set M(v) {
     M = v;
-  }, fill: fillMeasureInputs, report: () => buildReport() };
+  }, fill: fillMeasureInputs, report: () => buildReport(), ngParseRows: (r) => ngParseRows(r), ngExport: () => ngExport(), ngCompare: (g) => ngCompare(g), get NG() {
+    return ngLoad();
+  } };
 })();
 </script><script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body></html>
