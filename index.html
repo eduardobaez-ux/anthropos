@@ -487,8 +487,40 @@ label.lab{display:inline-flex;align-items:center;gap:6px;font-size:14px}
     <div class="msg" id="ngMsg"></div>
   </section>
 
+  <section class="card" id="secExp">
+    <h2><span class="n">10</span>Exportar para investigación</h2>
+    <p class="note">Resultados tabulados de varios sujetos de la base, listos para SPSS, R, Jamovi o Excel: un Excel con las hojas Datos, Diccionario y Notas, o un CSV. Los valores son los mismos de los informes; una celda vacía significa «no calculable», nunca cero. Cada sujeto tiene un código estable (S001, S002…) que no cambia entre exportaciones.</p>
+    <h3>1 · Sujetos</h3>
+    <div class="form">
+      <label>Filtrar por grupo de referencia<select id="expGrupo"></select></label>
+      <label>Sexo<select id="expSexo"><option value="">Ambos</option><option value="F">Mujeres</option><option value="M">Hombres</option></select></label>
+      <label>Edad mínima (años cumplidos)<input id="expLo" type="number" min="0" max="110" step="1"></label>
+      <label>Edad máxima (años cumplidos)<input id="expHi" type="number" min="0" max="110" step="1"></label>
+      <label>Desde (fecha de evaluación)<input id="expDesde" type="date"></label>
+      <label>Hasta<input id="expHasta" type="date"></label>
+      <label>Evaluaciones de cada sujeto<select id="expCuales"><option value="todas">Todas</option><option value="primera">Solo la primera</option><option value="ultima">Solo la más reciente</option></select></label>
+    </div>
+    <div id="expDisc" class="ngfs" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px"><span class="note" id="expSujInfo"></span><button class="btn sm" id="expTodos">Marcar todos</button><button class="btn sm" id="expNinguno">Ninguno</button></div>
+    <div id="expSuj" class="ngvars" style="max-height:220px;overflow:auto"></div>
+    <h3>2 · Tipo de informe y variables</h3>
+    <div class="row"><label class="note">Tipo de informe <select id="expPreset"></select></label><label class="note" id="expGrefL" hidden>Grupo para z y percentil <select id="expGref"></select></label></div>
+    <div id="expBlocks" class="ngvars"></div>
+    <h3>3 · Formato</h3>
+    <div class="row"><label class="note"><input type="radio" name="expFmt" value="largo" checked> Una fila por evaluación</label>
+      <label class="note"><input type="radio" name="expFmt" value="ancho"> Una fila por sujeto (E1, E2… lado a lado)</label>
+      <label class="note"><input type="checkbox" id="expVacias" checked> Quitar columnas vacías</label>
+      <label class="note"><input type="checkbox" id="expAnon"> Quitar nombres (dejar solo el código)</label></div>
+    <p id="expInfo" style="margin-top:10px"></p>
+    <div class="tablewrap" style="max-height:340px;overflow:auto"><table class="res" id="expPrev"></table></div>
+    <details id="expAlD" hidden><summary class="note" id="expAlS"></summary><div class="tablewrap"><table id="expAl"><thead><tr><th>Código</th><th class="num">Fecha</th><th>Alerta</th></tr></thead><tbody></tbody></table></div></details>
+    <p class="note" id="expGlob"></p>
+    <div class="exports"><button class="btn primary" id="expXlsx">Excel (.xlsx)</button><button class="btn" id="expCsv">CSV (punto decimal)</button><button class="btn" id="expCsvEs">CSV (coma decimal)</button><button class="btn" id="expKey">Tabla código ↔ nombre</button></div>
+    <p class="note">«Quitar nombres» quita el nombre y la fecha de nacimiento. La tabla código ↔ nombre se descarga aparte: guárdala tú, permite volver del código al nombre.</p>
+  </section>
+
   <section class="card">
-    <h2><span class="n">10</span>Reporte</h2>
+    <h2><span class="n">11</span>Reporte</h2>
     <p class="note">Informe A4: composición corporal en 5 componentes e índices, ecuaciones con sus alertas, somatotipo con somatocarta, perfil Phantom, medidas con su ETM y comentarios con métodos y referencias. Las páginas siguen el «Informe tipo» del protocolo (paso 2).</p>
     <div class="opts" style="align-items:flex-start;flex-direction:column;gap:6px">
       <label style="width:100%;flex-direction:column;align-items:stretch;gap:4px">Comentarios del evaluador<textarea id="rNotes" placeholder="Observaciones, recomendaciones, próximos pasos… Los saltos de línea se respetan."></textarea></label>
@@ -2081,7 +2113,320 @@ label.lab{display:inline-flex;align-items:center;gap:6px;font-size:14px}
     });
     return [pts, omit];
   }
-  return { radarPoints, NORM_BANDS, NORM_METODO, normBand, normPctFromTable, normCompareValue, NORM_PCTS, NORM_MIN_PCT, NORM_MIN_OK, normQuantile, normStats, normSelect, normEstado, clasNorm, clasClean, clasValores, REF, NoCalc, bmiForAge, omsZ, omsPct, khamisRoche, krCoef, PERFILES, perfilPorEdad, evaluarPerfil, SITES, siteChanges, METRICS, outcomes, propagate, temTable, tracking, typicalError, analyzeStudy, chi2q, MIN_N, GOOD_N, validate, Z95, GROUPS, VAR, TOL, finalValue, replicate, temGroup, ageOf, bsa, kerr, somatotype, somaFrom, classify, sdd, sad, phantom, twoComp, EQS, leeSMM, fourComp, indices, siri, brozek, isF, KERR_NEEDS, SOMA_NEEDS };
+  const expSubject = (ev) => {
+    const s = String(ev.name || "").normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    return s || "sin nombre " + (ev.uid || ev.id || "");
+  };
+  const expDate = (s) => s ? /* @__PURE__ */ new Date(s + "T00:00:00Z") : null;
+  const expAge = (ev) => {
+    const a = ageOf(expDate(ev.birth), expDate(ev.date));
+    return a != null ? a : isF(ev.age_cell) ? ev.age_cell : null;
+  };
+  function expAssignCodes(evals, data) {
+    const cod = data.codigos = data.codigos || {}, pre = data.prefijo || "S", first = {};
+    evals.forEach((e) => {
+      const k = expSubject(e), d = e.date || "9999-12-31";
+      if (!(k in first) || d < first[k]) first[k] = d;
+    });
+    const nuevos = Object.keys(first).filter((k) => !(k in cod)).sort((a, b) => first[a] < first[b] ? -1 : first[a] > first[b] ? 1 : a < b ? -1 : a > b ? 1 : 0);
+    let n = 0;
+    Object.values(cod).forEach((c) => {
+      if (String(c).startsWith(pre)) {
+        const x = parseInt(String(c).slice(pre.length), 10);
+        if (isF(x) && x > n) n = x;
+      }
+    });
+    nuevos.forEach((k) => {
+      n++;
+      cod[k] = pre + String(n).padStart(3, "0");
+    });
+    return nuevos.length > 0;
+  }
+  const EXP_BLOCKS = [
+    ["id", "Identificación"],
+    ["clas", "Clasificación (disciplina, posición, nivel…)"],
+    ["ninos", "Perfil niños y jóvenes (maduración, OMS, talla adulta)"],
+    ["adulto_mayor", "Perfil adulto mayor"],
+    ["medidas", "Medidas directas (valor final)"],
+    ["indices", "Sumatorias e índices"],
+    ["ecuaciones", "% grasa por ecuación (2 componentes)"],
+    ["kerr", "Fraccionamiento de Kerr (5 componentes)"],
+    ["otros", "Lee (masa muscular) y 4 componentes"],
+    ["soma", "Somatotipo de Heath-Carter"],
+    ["phantom", "Proporcionalidad Phantom (z)"],
+    ["grupo", "Comparación con un grupo de referencia (z y percentil)"],
+    ["replicas", "Réplicas M1–M3 y ETM % por sitio"]
+  ];
+  const EXP_PRESETS = {
+    ninos: ["Niños y jóvenes", ["id", "clas", "ninos", "medidas", "indices", "ecuaciones", "soma"]],
+    adulto_mayor: ["Adulto mayor", ["id", "clas", "adulto_mayor", "medidas", "indices", "otros"]],
+    deportista: ["Deportista (Kerr, somatotipo, Σ pliegues)", ["id", "clas", "medidas", "indices", "ecuaciones", "kerr", "soma", "phantom"]],
+    completo: ["Completo (todo lo disponible)", ["id", "clas", "ninos", "adulto_mayor", "medidas", "indices", "ecuaciones", "kerr", "otros", "soma", "phantom"]]
+  };
+  const EXP_INDICES = [
+    ["imc", "Índice de masa corporal", "kg·m⁻²", 2],
+    ["s6", "Σ 6 pliegues", "mm", 1],
+    ["s8", "Σ 8 pliegues", "mm", 1],
+    ["icc", "Índice cintura/cadera", "", 3],
+    ["ict", "Índice cintura/estatura", "", 3],
+    ["imo", "Índice músculo/óseo (Kerr)", "", 2],
+    ["iam", "Índice adiposo/muscular (Kerr)", "", 3],
+    ["imm", "Índice de masa muscular (Kerr)", "kg·m⁻²", 2],
+    ["iad", "Índice de masa adiposa (Kerr)", "kg·m⁻²", 2],
+    ["sc", "Superficie corporal", "m²", 3],
+    ["hwr", "Índice ponderal (estatura/∛masa)", "", 2],
+    ["cor", "Índice córmico", "%", 2],
+    ["man", "Índice esquelético de Manouvrier", "", 2],
+    ["env", "Envergadura relativa", "%", 2],
+    ["braq", "Índice braquial", "%", 2],
+    ["aci", "Índice acromio-ilíaco", "%", 2],
+    ["amb", "Área muscular del brazo (no corregida)", "cm²", 2]
+  ];
+  const EXP_IDX_COL = { env: "env_rel", cor: "ind_cormico" }, EXP_PROFILE_COL = { slau: "pct_slau", cor: "ind_cormico", pan: "pan", cin: "cin", lee: "lee_smm" };
+  const EXP_KERR = [["adip", "adiposa"], ["musc", "muscular"], ["osea", "ósea"], ["resid", "residual"], ["piel", "de piel"]];
+  const expR = (v, d) => {
+    if (v == null || typeof v === "string") return v;
+    const f = Number(v);
+    if (!isF(f)) return null;
+    const p = Math.pow(10, d);
+    return Math.round(f * p) / p;
+  };
+  const expCol = (name, label, unit, block, ref, kind, dec) => ({ name, label, unit: unit || "", block: block || "", ref: ref || "", kind: kind || "num", dec: dec == null ? 2 : dec });
+  const expNormKey = (t) => clasNorm(t);
+  const expClean = clasClean;
+  function expClasGet(ev, campo, disc) {
+    if (campo === disc) return expClean(ev.activity);
+    const n = expNormKey(campo);
+    const e = Object.entries(ev.clas || ev.clasificacion || {}).find(([k]) => expNormKey(k) === n);
+    return e ? expClean(e[1]) : "";
+  }
+  function expRow(ev, opt, blocks, ctx) {
+    const cols = [], vals = {}, alertas = [], globales = [];
+    const add = (c, v) => {
+      if (c.name in vals) return;
+      cols.push(c);
+      vals[c.name] = c.kind === "num" ? expR(v, c.dec + 1) : v === "" || v === void 0 ? null : v;
+    };
+    const V = {};
+    Object.keys(VAR).forEach((k) => {
+      V[k] = finalValue((ev.M || {})[k] || []);
+    });
+    const sexo = ev.sex || null, edad = expAge(ev), pop = ev.pop || opt.pop || "deportista", sup = opt.sup || "cres";
+    const K = kerr(V, sexo, edad, { ajustar: !!opt.ajustar }), S = somatotype(V), P = phantom(V), I = indices(V, K, S);
+    const Q = twoComp(V, { sexo, edad, pop, sup, conv: opt.conv || "siri" }), L = leeSMM(V, sexo, edad, opt.etnia || ""), F = fourComp(V, sexo, sup);
+    const has = (b) => blocks.indexOf(b) >= 0;
+    const DISC = ctx.disc;
+    if (has("id")) {
+      const b = "id";
+      add(expCol("codigo", "Código del sujeto (estable entre exportaciones)", "", b, "", "txt"), ctx.codigo);
+      add(expCol("nombre", "Nombre del evaluado", "", b, "", "txt"), ev.name);
+      add(expCol("sexo", "Sexo (M = hombre, F = mujer)", "", b, "", "txt"), ev.sex || null);
+      add(expCol("fecha_nac", "Fecha de nacimiento", "", b, "", "fecha"), ev.birth || null);
+      add(expCol("fecha_eval", "Fecha de la evaluación", "", b, "", "fecha"), ev.date || null);
+      add(expCol("edad", "Edad decimal en la evaluación", "años", b, "fecha de evaluación − fecha de nacimiento", "num", 2), edad);
+      add(expCol("n_eval", "Número de evaluación del sujeto (por fecha, entre las exportadas)", "", b, "", "num", 0), ctx.n_eval);
+      add(expCol("dias_desde_1ra", "Días desde la primera evaluación exportada del sujeto", "días", b, "", "num", 0), ctx.dias);
+      add(expCol("evaluador", "Evaluador", "", b, "", "txt"), ev.evaluator || null);
+      add(expCol("nivel_isak", "Nivel ISAK del evaluador", "", b, "", "txt"), ev.isak_level || null);
+      add(expCol("protocolo", "Protocolo de medición", "", b, "", "txt"), ev.protocol || null);
+    }
+    if (has("clas")) {
+      add(expCol("disciplina", DISC, "", "clas", "", "txt"), expClasGet(ev, DISC, DISC) || null);
+      ctx.campos.forEach((c) => add(expCol("clas_" + expNormKey(c).replace(/ /g, "_"), c, "", "clas", "", "txt"), expClasGet(ev, c, DISC) || null));
+    }
+    ["ninos", "adulto_mayor"].forEach((pid) => {
+      if (!has(pid)) return;
+      const p = PERFILES[pid], b = pid;
+      const VV = Object.assign({}, V, { talla_madre: ev.talla_madre, talla_padre: ev.talla_padre, origen_madre: ev.origen_madre, origen_padre: ev.origen_padre });
+      if (pid === "ninos") {
+        add(expCol("talla_madre", "Talla de la madre biológica", "cm", b, ev.origen_madre || "", "num", 1), ev.talla_madre);
+        add(expCol("talla_padre", "Talla del padre biológico", "cm", b, ev.origen_padre || "", "num", 1), ev.talla_padre);
+      }
+      const [lo, hi] = p.edad, dentro = edad != null && lo <= edad && edad < hi;
+      if (edad != null && !dentro) alertas.push("".concat(p.nombre, ": edad fuera del perfil (").concat(lo, "–").concat(hi, " años); sus indicadores quedan vacíos."));
+      evaluarPerfil(p, VV, sexo || "", edad).forEach((r0) => {
+        const r = dentro ? r0 : Object.assign({}, r0, { valor: null, categoria: "", alertas: [], motivo: "" });
+        const name = EXP_PROFILE_COL[r.id] || r.id;
+        add(expCol(name, r.nombre, r.unidad, b, r.cita, "num", r.dec), r.valor);
+        if (r.id === "imc_oms") {
+          const z = r.valor;
+          add(expCol("imc_oms_pct", "IMC para la edad: percentil (OMS 2007)", "%", b, r.cita, "num", 1), z != null ? omsPct(z) : null);
+          add(expCol("imc_oms_cat", "IMC para la edad: categoría OMS", "", b, r.cita, "txt"), z != null ? omsCat(z)[0] : null);
+        } else if (r.categoria || p.indicadores.some((i) => i.id === r.id && i.interpreta))
+          add(expCol(pid === "ninos" ? name + "_cat" : name + "_cat_am", r.nombre + ": interpretación", "", b, r.cita, "txt"), r.categoria || null);
+        r.alertas.forEach((a) => alertas.push("".concat(name, ": ").concat(a)));
+        if (r.motivo) {
+          if (r.motivo.indexOf("falta la tabla") >= 0) globales.push(r.motivo);
+          else alertas.push("".concat(name, ": ").concat(r.motivo));
+        }
+      });
+    });
+    if (has("medidas")) Object.keys(VAR).forEach((k) => add(expCol(k, VAR[k].name + " (valor final)", VAR[k].unit, "medidas", "mediana de 3 o media de 2 medidas (ISAK)", "num", 1), V[k]));
+    if (has("indices")) {
+      const Ix = {};
+      I.forEach((x) => {
+        Ix[x.k] = x.v;
+      });
+      EXP_INDICES.forEach(([k, n, u, d]) => add(expCol(EXP_IDX_COL[k] || k, n, u, "indices", "", "num", d), Ix[k]));
+    }
+    if (has("ecuaciones")) Q.forEach((q) => {
+      add(expCol("pct_" + q.id, "% grasa · " + q.name, "%", "ecuaciones", q.ref + (q.conv ? " (".concat(q.conv, ")") : ""), "num", 1), q.pct);
+      if (q.pct != null && q.status === "warn") alertas.push("pct_".concat(q.id, ": ") + q.alerts.join(" "));
+    });
+    if (has("kerr")) {
+      const ok = K.ok, ref = "Kerr, 1988" + (opt.ajustar ? " (ajustado al peso)" : "");
+      EXP_KERR.forEach(([k, n]) => {
+        const c = ok ? K.by[k] : {};
+        add(expCol(k + "_kg", "Masa " + n, "kg", "kerr", ref, "num", 2), c.kg);
+        add(expCol(k + "_pct", "Masa ".concat(n, " (% del peso)"), "%", "kerr", ref, "num", 1), c.pctPeso);
+      });
+      add(expCol("kerr_suma", "Suma de las 5 masas (Kerr)", "kg", "kerr", ref, "num", 2), ok ? K.est : null);
+      add(expCol("kerr_dif_pct", "Diferencia suma de masas − peso", "%", "kerr", ref, "num", 1), ok ? K.difPct : null);
+      if (ok && !K.valid) alertas.push("Kerr: la suma de masas difiere ".concat(K.difPct >= 0 ? "+" : "-").concat(Math.abs(K.difPct).toFixed(1), " % del peso (> 5 %)."));
+    }
+    if (has("otros")) {
+      add(expCol("lee_smm", "Masa muscular esquelética (Lee et al., 2000)", "kg", "otros", "Lee et al., 2000", "num", 2), L.ok ? L.smm : null);
+      add(expCol("lee_pct", "Masa muscular esquelética (Lee) (% del peso)", "%", "otros", "Lee et al., 2000", "num", 1), L.ok ? L.pct : null);
+      (L.alerts || []).forEach((a) => alertas.push("lee_smm: " + a));
+      [["grasa", "grasa"], ["musc", "muscular"], ["osea", "ósea"], ["resid", "residual"]].forEach(([k, n]) => add(expCol("c4_".concat(k, "_kg"), "Masa ".concat(n, " (4 componentes)"), "kg", "otros", "De Rose y Guimarães, 1980", "num", 2), F.ok ? F[k] : null));
+    }
+    if (has("soma")) {
+      const ok = S.ok, ref = "Heath y Carter, 1967; Carter y Heath, 1990";
+      [["endo", "Endomorfia"], ["meso", "Mesomorfia"], ["ecto", "Ectomorfia"]].forEach(([k, n]) => add(expCol(k, n, "", "soma", ref, "num", 2), ok ? S[k] : null));
+      add(expCol("soma_x", "Somatocarta: X (ecto − endo)", "", "soma", ref, "num", 2), ok ? S.X : null);
+      add(expCol("soma_y", "Somatocarta: Y (2·meso − endo − ecto)", "", "soma", ref, "num", 2), ok ? S.Y : null);
+      add(expCol("soma_cat", "Categoría del somatotipo (13 de Carter y Heath)", "", "soma", ref, "txt"), ok ? S.cls : null);
+    }
+    if (has("phantom")) {
+      const z = {};
+      if (P.ok) P.rows.forEach((r) => {
+        z[r.key] = r.z;
+      });
+      Object.keys(VAR).filter((k) => VAR[k].ph).forEach((k) => add(expCol("z_" + k, "z Phantom · " + VAR[k].name, "z", "phantom", "Ross y Wilson, 1974", "num", 2), z[k]));
+    }
+    if (has("grupo") && ctx.grupo && ctx.compararGrupo) {
+      const g = ctx.grupo, c = ctx.compararGrupo(ev, V, sexo, edad), rows = {};
+      c.rows.forEach((r) => {
+        rows[r.key] = r;
+      });
+      (ctx.normVars || []).forEach(([k, n]) => {
+        const r = rows[k] || {};
+        add(expCol("gz_" + k, "z frente al grupo · " + n, "z", "grupo", g.nombre || "", "num", 2), r.z);
+        add(expCol("gp_" + k, "Percentil frente al grupo · " + n, "%", "grupo", g.nombre || "", "num", 1), r.pct);
+      });
+      if (c.no_corresponde && c.no_corresponde.length) alertas.push("grupo: el evaluado no corresponde al grupo (" + c.no_corresponde.join(", ") + ").");
+    }
+    if (has("replicas")) {
+      const tl = TOL[opt.tol || "n2"];
+      Object.keys(VAR).forEach((k) => {
+        const m = ((ev.M || {})[k] || []).concat([null, null, null]).slice(0, 3);
+        for (let i = 0; i < 3; i++) add(expCol("".concat(k, "_m").concat(i + 1), "".concat(VAR[k].name, " · medida ").concat(i + 1), VAR[k].unit, "replicas", "", "num", 1), isF(m[i]) ? m[i] : null);
+        add(expCol(k + "_etm_pct", VAR[k].name + " · ETM de las réplicas", "%", "replicas", "DE de las réplicas / media × 100", "num", 2), replicate(m, tl[VAR[k].tol]).temPct);
+      });
+    }
+    if (!ev.sex) alertas.push("sin sexo: no se calculan Kerr, ecuaciones ni perfiles");
+    if (edad == null) alertas.push("sin edad: no se calculan los indicadores que la necesitan");
+    add(expCol("alertas", "Alertas de cálculo (rango de validación, datos faltantes)", "", "id", "", "txt"), [...new Set(alertas)].join("; ") || null);
+    return { cols, vals, alertas, globales, edad };
+  }
+  const expCmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  function expChoose(evals, cuales, desde, hasta) {
+    const evs = evals.filter((e) => (!desde || e.date && e.date >= desde) && (!hasta || e.date && e.date <= hasta));
+    const key = (e) => [expSubject(e), e.date || "0000-00-00", e.uid || e.id || ""];
+    const cmp = (a, b) => {
+      const x = key(a), y = key(b);
+      return expCmp(x[0], y[0]) || expCmp(x[1], y[1]) || expCmp(x[2], y[2]);
+    };
+    evs.sort(cmp);
+    if (!cuales || cuales === "todas") return evs;
+    const by = /* @__PURE__ */ new Map();
+    evs.forEach((e) => {
+      const k = expSubject(e);
+      if (cuales === "ultima" || !by.has(k)) by.set(k, e);
+    });
+    return [...by.values()].sort(cmp);
+  }
+  const EXP_WIDE_FIXED = ["codigo", "nombre", "sexo", "fecha_nac"];
+  function exportTable(evals, o) {
+    const opt = o.opt || {}, blocks = [...new Set((o.blocks || EXP_PRESETS.completo[1]).concat(["id"]))], cod = o.codigos || {};
+    const sk = (e) => [cod[expSubject(e)] || "~", expSubject(e), e.date || "0000-00-00", e.uid || e.id || ""];
+    evals = evals.slice().sort((a, b) => {
+      const x = sk(a), y = sk(b);
+      for (let i = 0; i < 4; i++) {
+        const c = expCmp(x[i], y[i]);
+        if (c) return c;
+      }
+      return 0;
+    });
+    const first = {}, count = {}, rows = [], order = [], meta = {}, alertas = [], globales = [];
+    evals.forEach((ev) => {
+      const k = expSubject(ev);
+      count[k] = (count[k] || 0) + 1;
+      if (!(k in first)) first[k] = ev.date || null;
+      const dias = ev.date && first[k] ? Math.round((expDate(ev.date) - expDate(first[k])) / 864e5) : null;
+      const R = expRow(ev, opt, blocks, { codigo: cod[k] || "", n_eval: count[k], dias, campos: o.campos || [], disc: o.disc || "Disciplina o actividad", grupo: o.grupo, compararGrupo: o.compararGrupo, normVars: o.normVars });
+      R.cols.forEach((c) => {
+        if (!(c.name in meta)) {
+          meta[c.name] = c;
+          order.push(c.name);
+        }
+      });
+      rows.push(R.vals);
+      R.alertas.forEach((a) => alertas.push([cod[k] || "", ev.date || "", a]));
+      R.globales.forEach((g) => {
+        if (globales.indexOf(g) < 0) globales.push(g);
+      });
+    });
+    let ord = order.filter((n) => n !== "alertas").concat(order.indexOf("alertas") >= 0 ? ["alertas"] : []);
+    if (o.anonimo) ord = ord.filter((n) => n !== "nombre" && n !== "fecha_nac");
+    const filled = (rs, n) => rs.some((r) => r[n] != null && r[n] !== "");
+    if (o.quitarVacias !== false) {
+      const keep = new Set(o.anonimo ? ["codigo", "sexo"] : ["codigo", "nombre", "sexo"]);
+      ord = ord.filter((n) => keep.has(n) || filled(rows, n));
+    }
+    const nSuj = new Set(evals.map(expSubject)).size;
+    if (o.formato === "ancho") {
+      const fixed = ord.filter((n) => EXP_WIDE_FIXED.indexOf(n) >= 0 || meta[n].block === "clas"), vary = ord.filter((n) => fixed.indexOf(n) < 0 && n !== "n_eval");
+      const by = /* @__PURE__ */ new Map();
+      evals.forEach((e, i) => {
+        const k = expSubject(e);
+        if (!by.has(k)) by.set(k, []);
+        by.get(k).push(rows[i]);
+      });
+      let nmax = 0;
+      by.forEach((v) => {
+        nmax = Math.max(nmax, v.length);
+      });
+      const out = [];
+      by.forEach((rs) => {
+        const w = {};
+        fixed.forEach((n) => {
+          w[n] = rs[rs.length - 1][n];
+        });
+        rs.forEach((r, i) => vary.forEach((n) => {
+          w["".concat(n, "_E").concat(i + 1)] = r[n];
+        }));
+        out.push(w);
+      });
+      const cols = fixed.map((n) => meta[n]);
+      for (let i = 1; i <= nmax; i++) vary.forEach((n) => {
+        const c = meta[n], name = "".concat(n, "_E").concat(i);
+        if (o.quitarVacias !== false && !filled(out, name)) return;
+        cols.push(Object.assign({}, c, { name, label: "".concat(c.label, " · evaluación ").concat(i) }));
+      });
+      return { cols, rows: out.map((r) => Object.fromEntries(cols.map((c) => [c.name, r[c.name] === void 0 ? null : r[c.name]]))), alertas, globales, n_suj: nSuj, n_eval: evals.length, formato: "ancho" };
+    }
+    return { cols: ord.map((n) => meta[n]), rows: rows.map((r) => Object.fromEntries(ord.map((n) => [n, r[n] === void 0 ? null : r[n]]))), alertas, globales, n_suj: nSuj, n_eval: evals.length, formato: "largo" };
+  }
+  function exportKeyTable(evals, cod) {
+    const seen = /* @__PURE__ */ new Map();
+    expChoose(evals, "todas").forEach((e) => {
+      const k = expSubject(e);
+      if (!seen.has(k)) seen.set(k, { codigo: cod[k] || "", nombre: e.name || "", fecha_nac: e.birth || "" });
+    });
+    return [...seen.values()].sort((a, b) => expCmp(a.codigo, b.codigo));
+  }
+  return { normPasa, exportTable, exportKeyTable, expChoose, expAssignCodes, expSubject, expAge, EXP_BLOCKS, EXP_PRESETS, EXP_INDICES, omsCat, radarPoints, NORM_BANDS, NORM_METODO, normBand, normPctFromTable, normCompareValue, NORM_PCTS, NORM_MIN_PCT, NORM_MIN_OK, normQuantile, normStats, normSelect, normEstado, clasNorm, clasClean, clasValores, REF, NoCalc, bmiForAge, omsZ, omsPct, khamisRoche, krCoef, PERFILES, perfilPorEdad, evaluarPerfil, SITES, siteChanges, METRICS, outcomes, propagate, temTable, tracking, typicalError, analyzeStudy, chi2q, MIN_N, GOOD_N, validate, Z95, GROUPS, VAR, TOL, finalValue, replicate, temGroup, ageOf, bsa, kerr, somatotype, somaFrom, classify, sdd, sad, phantom, twoComp, EQS, leeSMM, fourComp, indices, siri, brozek, isF, KERR_NEEDS, SOMA_NEEDS };
 })();
 if (typeof module !== "undefined") module.exports = ANTRO;
 </script><script>var PROTO = (function() {
@@ -4508,6 +4853,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
     renderClasForm();
     renderClasAdmin();
     renderNorm();
+    renderExp();
   }
   $("dbTable").addEventListener("change", (e) => {
     const id = e.target.dataset.sel;
@@ -4572,7 +4918,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
       dbMsg("La base está vacía.", true);
       return;
     }
-    saveFile("base-cineantropometria_".concat((/* @__PURE__ */ new Date()).toISOString().slice(0, 10), ".json"), new Blob([JSON.stringify({ app: "calculadora-cineantropometrica", kind: "base", version: 1, exported: (/* @__PURE__ */ new Date()).toISOString(), records: list, ETM, BRAND, evaluadores: EVS, clasCampos: clasLoad(), grupos: ngLoad() }, null, 1)], { type: "application/json" }));
+    saveFile("base-cineantropometria_".concat((/* @__PURE__ */ new Date()).toISOString().slice(0, 10), ".json"), new Blob([JSON.stringify({ app: "calculadora-cineantropometrica", kind: "base", version: 1, exported: (/* @__PURE__ */ new Date()).toISOString(), records: list, ETM, BRAND, evaluadores: EVS, clasCampos: clasLoad(), grupos: ngLoad(), codigos: expCodesLoad() }, null, 1)], { type: "application/json" }));
   });
   $("dbImport").addEventListener("change", async (e) => {
     const files = [...e.target.files];
@@ -4587,6 +4933,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
         let recs = [];
         if (kind === "json" && o.kind === "base") {
           recs = o.records || [];
+          expCodesMerge(o.codigos);
           if (Array.isArray(o.clasCampos)) {
             CLAS = clasUnion(clasLoad(), o.clasCampos);
             clasSave();
@@ -5311,7 +5658,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
     return out;
   }
   function ngCompare(g, other) {
-    const list = dbAll(), campos = clasCampos(list), info = getInfo(), me = A.clasNorm(info.iNombre), cur = other ? { vals: ngValsFrom(other.V, other.sexo, other.edad), edad: other.edad } : ngCurrent();
+    const list = dbAll(), campos = clasCampos(list), info = other && other.info || getInfo(), me = A.clasNorm(info.iNombre), cur = other ? { vals: ngValsFrom(other.V, other.sexo, other.edad), edad: other.edad } : ngCurrent();
     let st, n, raw = null, excl = false;
     if (g.origen === "propia") {
       const all = ngSelected(g, list, campos), recs = all.filter((r) => !(me && A.clasNorm(r.info && r.info.iNombre) === me));
@@ -5328,7 +5675,7 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
       st = x.st;
       n = x.n;
     }
-    const keys = (g.vars || NG_DEFAULT_VARS).filter((k) => NV[k]);
+    const keys = other && other.all ? NORM_VARS.map((x) => x[0]) : (g.vars || NG_DEFAULT_VARS).filter((k) => NV[k]);
     const rows = NORM_VARS.filter(([k]) => keys.includes(k) && st[k] && cur.vals[k] != null).map(([k, nm, u, d]) => Object.assign({ key: k, nombre: nm, unidad: u, dec: d }, A.normCompareValue(cur.vals[k], st[k], raw && raw[k])));
     return { grupo: g, n, rows, excluido: excl, no_corresponde: ngMatches(info, cur.edad, g, campos), estado: A.normEstado(n) };
   }
@@ -6918,6 +7265,231 @@ const HOWTOCITE = "Báez San Martín, E. (2026). Anthropos: software de cineantr
   }
   window.addEventListener("resize", () => draw());
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
+  var CODKEY = "antro_codigos_v1";
+  function expCodesLoad() {
+    let d = { prefijo: "S", codigos: {} };
+    if (store.ok) try {
+      const o = JSON.parse(localStorage.getItem(CODKEY) || "null");
+      if (o && typeof o === "object") d = { prefijo: o.prefijo || "S", codigos: o.codigos || {} };
+    } catch (e) {
+    }
+    return d;
+  }
+  function expCodesSave(d) {
+    if (store.ok) try {
+      localStorage.setItem(CODKEY, JSON.stringify(d));
+    } catch (e) {
+    }
+  }
+  function expCodes(evs) {
+    const d = expCodesLoad();
+    if (A.expAssignCodes(evs, d)) expCodesSave(d);
+    return d.codigos;
+  }
+  function expCodesMerge(o) {
+    if (!o || !o.codigos) return;
+    const d = expCodesLoad(), used = new Set(Object.values(d.codigos));
+    let ch = false;
+    Object.entries(o.codigos).forEach(([k, c]) => {
+      if (!(k in d.codigos) && !used.has(c)) {
+        d.codigos[k] = c;
+        used.add(c);
+        ch = true;
+      }
+    });
+    if (ch) expCodesSave(d);
+  }
+  function expEv(r) {
+    const i = r.info || {};
+    return {
+      uid: r.id,
+      name: i.iNombre || "",
+      sex: i.iSexo || "",
+      date: i.iFecha || recDate(r) || "",
+      birth: i.iNac || "",
+      age_cell: num(i.iEdad),
+      M: r.M || {},
+      evaluator: i.iEval || "",
+      isak_level: i.iNivel || "",
+      protocol: i.iProt || "",
+      activity: i.iAct || "",
+      clas: i.clas || {},
+      talla_madre: num(i.iTMadre),
+      talla_padre: num(i.iTPadre),
+      origen_madre: i.iTMadreO || "",
+      origen_padre: i.iTPadreO || "",
+      pop: i.iPop || "",
+      r
+    };
+  }
+  var EXP_SEL = /* @__PURE__ */ new Set(), EXP_SIG = "", EXP_T = null, EXP_CTX = null;
+  function expOpts() {
+    return { ajustar: $("oAdj").checked, conv: $("oConv").value, sup: $("oSup").value, tol: $("tol").value || "n2" };
+  }
+  function renderExp() {
+    if (!$("secExp") || !EXP_SEL) return;
+    const list = dbAll(), campos = clasCampos(list), codigos = expCodes(list.map(expEv));
+    const propios = ngLoad().filter((g2) => g2.origen === "propia"), gs = $("expGrupo"), gv = gs.value;
+    gs.innerHTML = '<option value="">(ninguno)</option>' + propios.map((g2) => '<option value="'.concat(esc(g2.id), '">').concat(esc(g2.nombre || "(sin nombre)"), "</option>")).join("");
+    gs.value = propios.some((g2) => g2.id === gv) ? gv : "";
+    const dsel = new Set([...document.querySelectorAll("#expDisc input:checked")].map((x) => x.value)), dvals = ["", ...clasValoresDe(list, DISC).map((v) => v.etiqueta)];
+    $("expDisc").innerHTML = '<fieldset class="ngf"><legend>'.concat(esc(DISC), " (vacío = cualquiera)</legend>").concat(dvals.map((v) => '<label><input type="checkbox" value="'.concat(esc(v), '"').concat(dsel.has(v) ? " checked" : "", ">").concat(v ? esc(v) : "<i>(sin valor)</i>", "</label>")).join(""), "</fieldset>");
+    if (!$("expPreset").options.length) {
+      $("expPreset").innerHTML = Object.entries(A.EXP_PRESETS).map(([k, p]) => '<option value="'.concat(k, '">').concat(esc(p[0]), "</option>")).join("");
+      expBlocksFor();
+    }
+    const gr = $("expGref"), grv = gr.value;
+    gr.innerHTML = ngLoad().map((g2) => '<option value="'.concat(esc(g2.id), '">').concat(esc(g2.nombre || "(sin nombre)"), "</option>")).join("");
+    if (ngLoad().some((g2) => g2.id === grv)) gr.value = grv;
+    const f = { sexo: $("expSexo").value, edad_min: num($("expLo").value), edad_max: num($("expHi").value), campos: dsel.size ? { [DISC]: [...dsel] } : {} }, g = propios.find((x) => x.id === gs.value);
+    const its = ngItems(list, campos), ok = its.filter((it) => A.normPasa(it, f) && (!g || A.normPasa(it, g.filtro || {}))).map((it) => expEv(it.r));
+    const evs = A.expChoose(ok, $("expCuales").value, $("expDesde").value || null, $("expHasta").value || null), subj = /* @__PURE__ */ new Map();
+    evs.forEach((e) => {
+      const k = A.expSubject(e);
+      if (!subj.has(k)) subj.set(k, []);
+      subj.get(k).push(e);
+    });
+    const keys = [...subj.keys()].sort((a, b) => String(codigos[a] || "").localeCompare(String(codigos[b] || "")));
+    const sig = JSON.stringify([f, gs.value, $("expCuales").value, $("expDesde").value, $("expHasta").value]);
+    if (sig !== EXP_SIG) {
+      EXP_SIG = sig;
+      EXP_SEL.clear();
+      keys.forEach((k) => EXP_SEL.add(k));
+    }
+    [...EXP_SEL].forEach((k) => {
+      if (!subj.has(k)) EXP_SEL.delete(k);
+    });
+    $("expSuj").innerHTML = keys.map((k) => {
+      const rs = subj.get(k);
+      return '<label><input type="checkbox" data-exps="'.concat(esc(k), '"').concat(EXP_SEL.has(k) ? " checked" : "", ">").concat(esc(codigos[k] || ""), " · ").concat(esc(rs[rs.length - 1].name || "(sin nombre)"), " · ").concat(rs.length, " eval.</label>");
+    }).join("") || '<span class="note">Ningún sujeto cumple el filtro.</span>';
+    $("expSujInfo").textContent = "".concat(keys.length, " sujetos cumplen el filtro · ").concat(EXP_SEL.size, " elegidos");
+    const blocks = [...document.querySelectorAll("#expBlocks input:checked")].map((x) => x.value);
+    $("expGrefL").hidden = !blocks.includes("grupo");
+    const gref = blocks.includes("grupo") ? ngLoad().find((x) => x.id === gr.value) : null;
+    const sel = keys.filter((k) => EXP_SEL.has(k)).flatMap((k) => subj.get(k));
+    const nv = NORM_VARS.map(([k, n]) => [k, n]);
+    const cmpG = gref ? (ev, V, sexo, edad) => ngCompare(gref, { V, sexo, edad, info: ev.r.info || {}, all: true }) : null;
+    EXP_CTX = { sel, codigos, blocks, gref };
+    EXP_T = sel.length ? A.exportTable(sel, {
+      opt: expOpts(),
+      blocks,
+      formato: (document.querySelector("input[name=expFmt]:checked") || {}).value || "largo",
+      codigos,
+      campos,
+      disc: DISC,
+      grupo: gref,
+      compararGrupo: cmpG,
+      normVars: nv,
+      quitarVacias: $("expVacias").checked,
+      anonimo: $("expAnon").checked
+    }) : null;
+    const T = EXP_T;
+    ["expXlsx", "expCsv", "expCsvEs", "expKey"].forEach((id) => $(id).disabled = !T);
+    if (!T) {
+      $("expInfo").textContent = "Ningún sujeto elegido.";
+      $("expPrev").innerHTML = "";
+      $("expAlD").hidden = true;
+      $("expGlob").textContent = "";
+      return;
+    }
+    $("expInfo").innerHTML = "<b>".concat(T.n_suj, " sujetos · ").concat(T.n_eval, " evaluaciones · ").concat(T.rows.length, " filas × ").concat(T.cols.length, " columnas</b>").concat(T.rows.length > 30 ? " · vista previa de las primeras 30 filas" : "");
+    const cell = (v, c) => v == null ? "" : c.kind === "num" ? String(v).replace(".", ",") : esc(c.kind === "fecha" ? fdate(v) : v);
+    $("expPrev").innerHTML = "<thead><tr>".concat(T.cols.map((c) => '<th title="'.concat(esc(c.label + (c.unit ? " (" + c.unit + ")" : "")), '">').concat(esc(c.name), "</th>")).join(""), "</tr></thead><tbody>").concat(T.rows.slice(0, 30).map((r) => "<tr>".concat(T.cols.map((c) => "<td".concat(c.kind === "num" ? ' class="num"' : "", ">").concat(cell(r[c.name], c), "</td>")).join(""), "</tr>")).join(""), "</tbody>");
+    $("expAlD").hidden = !T.alertas.length;
+    $("expAlS").textContent = "Alertas de cálculo (".concat(T.alertas.length, "); también van en la hoja «Notas»");
+    $("expAl").tBodies[0].innerHTML = T.alertas.map((a) => "<tr><td>".concat(esc(a[0]), '</td><td class="num">').concat(fdate(a[1]), "</td><td>").concat(esc(a[2]), "</td></tr>")).join("");
+    $("expGlob").textContent = T.globales.map((g2) => "Aviso: " + g2).join(" ");
+  }
+  function expBlocksFor() {
+    const on = A.EXP_PRESETS[$("expPreset").value][1];
+    $("expBlocks").innerHTML = A.EXP_BLOCKS.map(([k, n]) => '<label><input type="checkbox" value="'.concat(k, '"').concat(on.includes(k) ? " checked" : "").concat(k === "id" ? " disabled" : "", ">").concat(esc(n), "</label>")).join("");
+  }
+  function expNotes(T) {
+    const o = expOpts(), lv = A.TOL[o.tol] || A.TOL.n2, b = EXP_CTX.blocks.concat(["id"]);
+    const L = [
+      "Exportado con Anthropos web ".concat($("fVer").textContent || "", " el ").concat(fdate((/* @__PURE__ */ new Date()).toISOString().slice(0, 10)), "."),
+      "Formato: ".concat(T.formato === "largo" ? "una fila por evaluación (largo)" : "una fila por sujeto (ancho, sufijos _E1, _E2…)", "."),
+      "Sujetos: ".concat(T.n_suj, " · evaluaciones: ").concat(T.n_eval, " · columnas: ").concat(T.cols.length, "."),
+      "Bloques: " + A.EXP_BLOCKS.filter(([k]) => b.includes(k)).map((x) => x[1]).join("; ") + ".",
+      "Tolerancia ISAK: pliegues ".concat(lv.pliegues, " %, otras ").concat(lv.otros, " % (").concat(o.tol === "n1" ? "nivel 1" : "niveles 2–4", ")."),
+      "Kerr: ".concat(o.ajustar ? "ajustado al peso bruto" : "sin ajustar", ". Densidad → % grasa: ").concat(o.conv === "brozek" ? "Brozek" : "Siri", ". «Suprailíaco» de Yuhasz/Faulkner: ").concat(o.sup === "cres" ? "cresta ilíaca" : "supraespinal", "."),
+      "Valor final de cada medida: mediana de 3 o media de 2 réplicas (ISAK).",
+      "Celda vacía = no calculable (faltan medidas, sexo o edad); nunca se rellena con 0.",
+      "Población para las ecuaciones de % grasa: la declarada en cada evaluación (deportistas si no se indicó).",
+      "La edad es decimal. Los valores tienen un decimal más que el informe.",
+      "Los indicadores de un perfil (niños y jóvenes 5–18 años; adulto mayor ≥ 60) quedan vacíos fuera de su rango de edad; dentro del perfil, un indicador fuera de su rango de validación se exporta con alerta."
+    ];
+    if (EXP_CTX.gref) L.push("Grupo de referencia: ".concat(EXP_CTX.gref.nombre || "", "."));
+    T.globales.forEach((g) => L.push("Aviso: " + g));
+    return L;
+  }
+  const expBase = () => "anthropos_".concat($("expPreset").value, "_").concat(EXP_T.formato, "_").concat((/* @__PURE__ */ new Date()).toISOString().slice(0, 10));
+  const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  $("expXlsx").addEventListener("click", () => {
+    const T = EXP_T;
+    if (!T) return;
+    const BN = Object.fromEntries(A.EXP_BLOCKS);
+    const ws = XLSX.utils.aoa_to_sheet([T.cols.map((c) => c.name), ...T.rows.map((r) => T.cols.map((c) => r[c.name] == null ? null : r[c.name]))]);
+    ws["!cols"] = T.cols.map((c) => ({ wch: Math.max(9, Math.min(28, c.name.length + 2)) }));
+    const d = XLSX.utils.aoa_to_sheet([["columna", "descripción", "unidad", "bloque", "método o referencia", "tipo"], ...T.cols.map((c) => [c.name, c.label, c.unit, BN[c.block] || c.block, c.ref, { num: "numérica", txt: "texto", fecha: "fecha (AAAA-MM-DD)" }[c.kind]])]);
+    d["!cols"] = [22, 60, 10, 38, 44, 18].map((w) => ({ wch: w }));
+    const notas = expNotes(T).map((l) => [l]);
+    if (T.alertas.length) notas.push([], ["Alertas por evaluación"], ["codigo", "fecha", "alerta"], ...T.alertas);
+    const n = XLSX.utils.aoa_to_sheet(notas);
+    n["!cols"] = [{ wch: 14 }, { wch: 12 }, { wch: 90 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Datos");
+    XLSX.utils.book_append_sheet(wb, d, "Diccionario");
+    XLSX.utils.book_append_sheet(wb, n, "Notas");
+    saveFile(expBase() + ".xlsx", new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: XLSX_MIME }));
+  });
+  function expCsv(T, dec) {
+    const sep = dec === "," ? ";" : ",", q = (v) => {
+      const s = String(v);
+      return /[";,\n]/.test(s) ? '"'.concat(s.replace(/"/g, '""'), '"') : s;
+    };
+    const lines = [T.cols.map((c) => c.name).join(sep), ...T.rows.map((r) => T.cols.map((c) => {
+      const v = r[c.name];
+      if (v == null) return "";
+      return typeof v === "number" ? String(v).replace(".", dec) : q(v);
+    }).join(sep))];
+    return new Blob(["\uFEFF" + lines.join("\n") + "\n"], { type: "text/csv" });
+  }
+  $("expCsv").addEventListener("click", () => {
+    if (EXP_T) saveFile(expBase() + ".csv", expCsv(EXP_T, "."));
+  });
+  $("expCsvEs").addEventListener("click", () => {
+    if (EXP_T) saveFile(expBase() + "_es.csv", expCsv(EXP_T, ","));
+  });
+  $("expKey").addEventListener("click", () => {
+    if (!EXP_T) return;
+    const rows = A.exportKeyTable(EXP_CTX.sel, EXP_CTX.codigos);
+    saveFile("codigos_sujetos_".concat((/* @__PURE__ */ new Date()).toISOString().slice(0, 10), ".csv"), new Blob(["\uFEFF" + ["codigo,nombre,fecha_nac", ...rows.map((r) => [r.codigo, r.nombre, r.fecha_nac].map((v) => /[",\n]/.test(v) ? '"'.concat(String(v).replace(/"/g, '""'), '"') : v).join(","))].join("\n") + "\n"], { type: "text/csv" }));
+  });
+  $("expPreset").addEventListener("change", () => {
+    expBlocksFor();
+    renderExp();
+  });
+  ["expGrupo", "expSexo", "expLo", "expHi", "expDesde", "expHasta", "expCuales", "expGref", "expVacias", "expAnon"].forEach((id) => $(id).addEventListener("change", renderExp));
+  ["expDisc", "expBlocks"].forEach((id) => $(id).addEventListener("change", renderExp));
+  document.querySelectorAll("input[name=expFmt]").forEach((x) => x.addEventListener("change", renderExp));
+  $("expSuj").addEventListener("change", (e) => {
+    const k = e.target.dataset.exps;
+    if (k == null) return;
+    if (e.target.checked) EXP_SEL.add(k);
+    else EXP_SEL.delete(k);
+    renderExp();
+  });
+  $("expTodos").addEventListener("click", () => {
+    document.querySelectorAll("#expSuj [data-exps]").forEach((x) => EXP_SEL.add(x.dataset.exps));
+    renderExp();
+  });
+  $("expNinguno").addEventListener("click", () => {
+    EXP_SEL.clear();
+    renderExp();
+  });
+  renderExp();
   window.__A = { get PROT() {
     return PROT;
   }, get TRK() {
